@@ -13,6 +13,6 @@
 <<else>>
 <h1>Results</h1>
 <div id="bk-results" class="bk-results"></div>
-<<done>><<run setup.BK.ui.renderResults(document.getElementById('bk-results'), setup.game, setup.scores)>><</done>>
+<<done>><<if setup.game>><<run setup.BK.ui.renderResults(document.getElementById('bk-results'), setup.game, setup.scores)>><</if>><</done>>
 <p><<link "Play Again" "DraftPosition">><</link>> | <<link "Pick Another Season" "PickSeason">><</link>></p>
 <</if>>
