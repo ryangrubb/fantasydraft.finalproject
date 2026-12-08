@@ -1,7 +1,7 @@
 # Ball Knowledge — Design
 
 **Date:** 2026-12-08 (supersedes the 2026-11-17 "Fantasy Draft Game" design)
-**Status:** Awaiting approval (all review questions answered)
+**Status:** Approved by the author, 2026-12-08
 **Repo:** `ryangrubb/fantasydraft.finalproject`
 **Current source:** `src/fantasy-draft.twee` (3 Harlowe passages, to be rewritten in SugarCube)
 
