@@ -58,6 +58,61 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     assert.equal(game.stateYear, year);
     assert.equal(game.inState, false);
 
+    // Draft screen: bonus bar, no leaks, ADP ordering, filter, ten picks.
+    const draft = page.locator('#bk-draft');
+    await draft.locator('.bk-draft-btn').first().waitFor();
+    const bonus = () => draft.locator('.bk-bonus-label').innerText();
+    assert.equal(await bonus(), 'Speed bonus: +500 (best pick only)');
+    await page.waitForTimeout(1100);
+    const later = Number((await bonus()).match(/\+(\d+)/)[1]);
+    assert.ok(later < 500 && later > 400, `bonus decays after 1s, got ${later}`);
+
+    const checkList = async (onlyPos) => {
+      const rows = await draft.locator('.bk-table tr').evaluateAll((trs) =>
+        trs.map((tr) => [...tr.children].map((td) => td.textContent)));
+      assert.ok(rows.length > 0, 'list has rows');
+      let seenDash = false, prev = -Infinity;
+      for (const r of rows) {
+        assert.equal(r.length, 5);
+        if (onlyPos) assert.equal(r[2], onlyPos);
+        if (r[0] === '—') { seenDash = true; continue; }
+        assert.ok(!seenDash, 'rows without ADP come last');
+        assert.match(r[0], /^\d+\.\d$/);
+        assert.ok(Number(r[0]) >= prev, 'ADP non-decreasing');
+        prev = Number(r[0]);
+      }
+    };
+    const noLeak = async () => {
+      const t = await draft.innerText();
+      assert.doesNotMatch(t, /\bpts\b|points/i, 'no points shown during the draft');
+    };
+    assert.match(await draft.innerText(), /Round 1 of 10 · Pick \d+ overall/);
+    assert.match(await draft.innerText(), /Picks since your last turn/i);
+
+    for (let n = 1; n <= 10; n++) {
+      await checkList();
+      await noLeak();
+      if (n === 2) {
+        const opened = await page.evaluate(() => SugarCube.setup.game.pickOpenedAt);
+        await draft.locator('.bk-filter', { hasText: 'WR' }).click();
+        await checkList('WR');
+        assert.equal(await page.evaluate(() => SugarCube.setup.game.pickOpenedAt), opened, 'filter keeps timer');
+        await draft.locator('.bk-filter', { hasText: 'All' }).click();
+      }
+      await draft.locator('.bk-draft-btn').first().click();
+      if (n < 10) {
+        await page.waitForFunction((k) => SugarCube.setup.game.rosters[SugarCube.setup.game.userTeam].length === k, n);
+        assert.ok(Number((await bonus()).match(/\+(\d+)/)[1]) >= 490, 'timer reset for next pick');
+      }
+    }
+    await page.getByRole('heading', { name: 'Grading' }).waitFor();
+    assert.equal(await page.evaluate(() => SugarCube.setup.game.rosters[SugarCube.setup.game.userTeam].length), 10);
+
+    // After a reload setup.game is gone: Draft sends the player to Title.
+    await page.evaluate(() => { SugarCube.setup.game = null; SugarCube.Engine.play('Draft'); });
+    await page.locator('#passages p.best').waitFor();
+    assert.equal((await page.locator('#passages h1').innerText()).toUpperCase(), 'BALL KNOWLEDGE');
+
     // memorize/recall round-trip the plain object the score store writes.
     const round = await page.evaluate((y) => {
       const S = SugarCube.setup;

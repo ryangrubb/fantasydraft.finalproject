@@ -42,7 +42,3 @@
 <p>You have the <strong><<= _pick>> pick</strong> in the first round.</p>
 <p><<link "Start the draft" "Draft">><<run setup.game = BK.draft.newGame(BK.seasons[$year], $userTeam, BK.draft.mulberry32(Date.now() % 2147483647)); BK.draft.advanceToUser(setup.game)>><</link>></p>
 <p><<link "Back" "PickSeason">><</link>></p>
-
-:: Draft
-<h1>Draft</h1>
-The draft board goes here (Task 10).
