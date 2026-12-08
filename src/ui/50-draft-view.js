@@ -18,9 +18,8 @@
     if (timerId !== null) { clearInterval(timerId); timerId = null; }
   }
 
-  function bonusNow(game) {
-    var s = (performance.now() - game.pickOpenedAt) / 1000;
-    return Math.round(500 * Math.max(0, 1 - s / 30));
+  function secondsOpen(game) {
+    return (performance.now() - game.pickOpenedAt) / 1000;
   }
 
   // Fill slots greedily, taking players in ADP order (no ADP last).
@@ -129,8 +128,12 @@
 
       function tick() {
         if (!container.isConnected) { stopTimer(); return; }
-        var n = bonusNow(game);
-        label.textContent = 'Speed bonus: +' + n + ' (best pick only)';
+        var s = secondsOpen(game);
+        var n = Math.round(500 * BK.grading.bonusFraction(s));
+        var look = Math.ceil(BK.grading.LOOK_SECONDS - s);
+        label.textContent = look > 0
+          ? 'Speed bonus: +500 (best pick only) — clock starts in ' + look + 's'
+          : 'Speed bonus: +' + n + ' (best pick only)';
         fill.style.width = (n / 5) + '%';
       }
 

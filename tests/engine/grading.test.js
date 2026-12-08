@@ -10,12 +10,14 @@ const pl = (id, pos, v, adp) => ({ id, name: id, pos, team: 'XX', adp: adp === u
 const mk = (players, o) => indexSeason(Object.assign({
   year: 2099, weeks: 17, lastWeek: 17, repl: { QB: 14, RB: 7, WR: 8, TE: 5 }, players
 }, o));
-const snap = (o) => Object.assign({ round: 1, rosterIds: [], availableIds: [], pickedId: null, seconds: 30 }, o);
+const snap = (o) => Object.assign({ round: 1, rosterIds: [], availableIds: [], pickedId: null, seconds: 50 }, o);
 
 test('speed bonus only for best pick', () => {
   assert.equal(speedBonus(0, true), 500);
-  assert.equal(speedBonus(15, true), 250);
-  assert.equal(speedBonus(45, true), 0);
+  assert.equal(speedBonus(20, true), 500);   // 20-second look period: no drain yet
+  assert.equal(speedBonus(35, true), 250);   // halfway through the 30-second drain
+  assert.equal(speedBonus(50, true), 0);
+  assert.equal(speedBonus(65, true), 0);
   assert.equal(speedBonus(0, false), 0);
 });
 
@@ -32,7 +34,7 @@ test('perfect instant = 1500, perfect slow = 1000, 85% instant = 850 (+0 bonus)'
   // best adds (17-7)*17 = 170; ok adds (15.45-7)*17 = 143.65 -> 0.845
   let g = gradePick(snap({ availableIds: ['best', 'ok'], pickedId: 'best', seconds: 0 }), s);
   assert.equal(g.points, 1500);
-  g = gradePick(snap({ availableIds: ['best', 'ok'], pickedId: 'best', seconds: 30 }), s);
+  g = gradePick(snap({ availableIds: ['best', 'ok'], pickedId: 'best', seconds: 50 }), s);
   assert.equal(g.points, 1000);
   const s2 = mk([pl('best', 'RB', 17), pl('ok', 'RB', 15.5)]);
   g = gradePick(snap({ availableIds: ['best', 'ok'], pickedId: 'ok', seconds: 0 }), s2);
@@ -100,8 +102,8 @@ test('addedValue matches seasonTotal difference', () => {
 test('gradeDraft sums points', () => {
   const s = mk([pl('a', 'RB', 17), pl('b', 'WR', 17)]);
   const d = gradeDraft([
-    snap({ round: 1, availableIds: ['a', 'b'], pickedId: 'a', seconds: 30 }),
-    snap({ round: 2, rosterIds: ['a'], availableIds: ['b'], pickedId: 'b', seconds: 30 })
+    snap({ round: 1, availableIds: ['a', 'b'], pickedId: 'a', seconds: 50 }),
+    snap({ round: 2, rosterIds: ['a'], availableIds: ['b'], pickedId: 'b', seconds: 50 })
   ], s);
   assert.equal(d.picks.length, 2);
   assert.equal(d.score, d.picks[0].points + d.picks[1].points);

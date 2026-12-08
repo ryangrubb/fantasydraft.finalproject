@@ -30,7 +30,7 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     await page.locator('#passages').getByText('Play', { exact: true }).click();
     await page.getByRole('heading', { name: /how to play/i }).waitFor();
     const howTo = await text();
-    for (const needle of ['+500', '30 seconds', '15,000', '1 QB', '3 bench']) {
+    for (const needle of ['+500', '20 seconds', '30 seconds', '15,000', '1 QB', '3 bench']) {
       assert.ok(howTo.includes(needle), `How to Play should mention ${needle}`);
     }
 
@@ -62,10 +62,15 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     const draft = page.locator('#bk-draft');
     await draft.locator('.bk-draft-btn').first().waitFor();
     const bonus = () => draft.locator('.bk-bonus-label').innerText();
-    assert.equal(await bonus(), 'Speed bonus: +500 (best pick only)');
+    assert.match(await bonus(), /^Speed bonus: \+500 \(best pick only\) \u2014 clock starts in (20|19)s$/);
     await page.waitForTimeout(1100);
+    assert.match(await bonus(), /^Speed bonus: \+500 .*clock starts in (19|18)s$/, 'no drain during the 20s look');
+    // Jump past the look period instead of waiting 21 real seconds.
+    await page.evaluate(() => { SugarCube.setup.game.pickOpenedAt -= 21000; });
+    await page.waitForTimeout(250);
     const later = Number((await bonus()).match(/\+(\d+)/)[1]);
-    assert.ok(later < 500 && later > 400, `bonus decays after 1s, got ${later}`);
+    assert.ok(later < 500 && later > 450, `bonus drains after the look period, got ${later}`);
+    assert.ok(!(await bonus()).includes('clock starts'), 'countdown gone once draining');
 
     const checkList = async (onlyPos) => {
       const rows = await draft.locator('.bk-table tr').evaluateAll((trs) =>
