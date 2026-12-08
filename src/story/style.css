@@ -48,3 +48,19 @@ a:hover, .link-internal:hover { color: white; }
 .bk-table { border-collapse: collapse; width: 100%; font-size: 18px; }
 .bk-table td { padding: 2px 8px; border-bottom: 1px solid #1f2d3a; }
 .bk-table td.adp { text-align: right; width: 4em; }
+
+/* Results screen */
+.bk-headline { display: flex; flex-wrap: wrap; gap: 32px; margin-bottom: 0.6em; }
+.bk-stat-label { font-family: Impact, "Arial Black", sans-serif; text-transform: uppercase; letter-spacing: 2px; font-size: 18px; color: #4da6ff; }
+.bk-stat-value { font-size: 44px; font-weight: bold; line-height: 1.1; }
+.bk-stat-extra { font-size: 16px; color: #9fb0c0; }
+.bk-new-high { font-family: Impact, "Arial Black", sans-serif; letter-spacing: 2px; color: #ffd24d; }
+.bk-picks { border-collapse: collapse; width: 100%; font-size: 16px; }
+.bk-picks td { padding: 3px 8px; border-bottom: 1px solid #1f2d3a; }
+.bk-picks td.pts { text-align: right; font-weight: bold; }
+.bk-grid-wrap { overflow-x: auto; }
+.bk-grid { border-collapse: collapse; font-size: 14px; }
+.bk-grid th, .bk-grid td { padding: 2px 6px; text-align: right; border-bottom: 1px solid #1f2d3a; white-space: nowrap; }
+.bk-grid td.who, .bk-grid th:first-child { text-align: left; }
+.bk-grid td.starter { background: #1d4a73; font-weight: bold; }
+.bk-grid tr.bk-total td { border-top: 2px solid #4da6ff; font-weight: bold; }

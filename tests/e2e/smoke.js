@@ -89,6 +89,7 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     assert.match(await draft.innerText(), /Round 1 of 10 · Pick \d+ overall/);
     assert.match(await draft.innerText(), /Picks since your last turn/i);
 
+    let t0 = 0;
     for (let n = 1; n <= 10; n++) {
       await checkList();
       await noLeak();
@@ -99,38 +100,70 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
         assert.equal(await page.evaluate(() => SugarCube.setup.game.pickOpenedAt), opened, 'filter keeps timer');
         await draft.locator('.bk-filter', { hasText: 'All' }).click();
       }
+      if (n === 10) t0 = Date.now();
       await draft.locator('.bk-draft-btn').first().click();
       if (n < 10) {
         await page.waitForFunction((k) => SugarCube.setup.game.rosters[SugarCube.setup.game.userTeam].length === k, n);
         assert.ok(Number((await bonus()).match(/\+(\d+)/)[1]) >= 490, 'timer reset for next pick');
       }
     }
-    await page.getByRole('heading', { name: 'Grading' }).waitFor();
+    // Grading moves on to Results; the whole step is fast.
+    const results = page.locator('#bk-results');
+    await results.locator('.bk-pick-row').first().waitFor();
+    const elapsed = Date.now() - t0;
+    assert.ok(elapsed < 3000, `Draft click to Results took ${elapsed} ms`);
     assert.equal(await page.evaluate(() => SugarCube.setup.game.rosters[SugarCube.setup.game.userTeam].length), 10);
-
-    // After a reload setup.game is gone: Draft sends the player to Title.
-    await page.evaluate(() => { SugarCube.setup.game = null; SugarCube.Engine.play('Draft'); });
-    await page.locator('#passages p.best').waitFor();
-    assert.equal((await page.locator('#passages h1').innerText()).toUpperCase(), 'BALL KNOWLEDGE');
-
-    // memorize/recall round-trip the plain object the score store writes.
-    const round = await page.evaluate((y) => {
+    const rt = await results.innerText();
+    assert.ok(rt.includes('BALL KNOWLEDGE SCORE'), 'score label');
+    assert.ok(rt.includes('TEAM WEEKLY AVG'), 'average label');
+    assert.equal(await results.locator('.bk-pick-row').count(), 10);
+    const pts = await results.locator('.bk-pick-row .pts').allInnerTexts();
+    const sum = pts.reduce((a, t) => a + Number(t.replace(/,/g, '')), 0);
+    const shown = Number((await results.locator('.bk-stat-value').first().innerText()).replace(/,/g, ''));
+    assert.equal(shown, sum, 'score equals the sum of pick points');
+    assert.equal(await results.locator('.bk-grid tr').first().locator('th.wk').count(), 17);
+    assert.ok(await results.locator('.bk-grid td.starter').count() > 0, 'starters highlighted');
+    assert.match(rt, /Rd 1\s.*You: .*\(\+-?\d+\).*Best: /);
+    assert.match(rt, /NEW HIGH SCORE/);
+    assert.ok(await results.locator('.bk-grid tr.bk-total').count() === 1, 'team total row');
+    // Re-rendering the same finished game does not submit again.
+    const again = await page.evaluate(() => {
       const S = SugarCube.setup;
-      S.scores.submit(y, S.currentWeeks[y], 1234);
-      return { best: S.scores.best(y, S.currentWeeks[y]), overall: S.scores.overall(S.currentWeeks) };
-    }, year);
-    assert.equal(round.best, 1234);
-    assert.deepEqual(round.overall, { score: 1234, year });
+      const before = S.scores.best(S.game.season.year, S.game.season.lastWeek);
+      const r = BK.ui.renderResults(document.getElementById('bk-results'), S.game, S.scores);
+      return { before, after: S.scores.best(S.game.season.year, S.game.season.lastWeek), isNew: r.isNew };
+    });
+    assert.equal(again.after, again.before);
+    assert.equal(again.isNew, true, 'cached result keeps the NEW HIGH SCORE flag');
+
+    // Title shows the high score; a persisted score survives a reload.
+    await page.locator('#passages').getByText('Pick Another Season').waitFor();
+    await page.evaluate(() => SugarCube.Engine.play('Title'));
+    await page.locator('#passages p.best').waitFor();
+    assert.match(await text(), new RegExp(shown.toLocaleString('en-US')));
+
+    // Play Again goes to DraftPosition for the same season.
+    await page.evaluate(() => SugarCube.Engine.play('Results'));
+    await page.locator('#passages').getByText('Play Again').click();
+    await page.getByRole('heading', { name: new RegExp(`${year} draft`, 'i') }).waitFor();
+
+    // After a reload setup.game is gone: Draft, Grading and Results send the player to Title.
+    for (const name of ['Draft', 'Grading', 'Results']) {
+      await page.evaluate((n) => { SugarCube.setup.game = null; SugarCube.Engine.play(n); }, name);
+      await page.locator('#passages p.best').waitFor();
+      assert.equal((await page.locator('#passages h1').innerText()).toUpperCase(), 'BALL KNOWLEDGE');
+    }
+
     await page.reload();
     await page.locator('#passages h1').waitFor();
     await page.evaluate(() => SugarCube.Engine.play('Title'));
     await page.locator('#passages p.best').waitFor();
-    assert.match(await text(), /1,234/);
+    assert.match(await text(), new RegExp(shown.toLocaleString('en-US')));
 
     // Seen-how-to persists across reloads: Play goes straight to PickSeason.
     await page.locator('#passages').getByText('Play', { exact: true }).click();
     await page.getByRole('heading', { name: /pick a season/i }).waitFor();
-    assert.match(await text(), /best: 1,234/);
+    assert.match(await text(), new RegExp(`best: ${shown.toLocaleString('en-US')}`));
 
     assert.deepEqual(errors, []);
     console.log(`smoke ok (${path.basename(abs)}, season ${year})`);

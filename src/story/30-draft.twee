@@ -6,7 +6,3 @@
 <div id="bk-draft"></div>
 <<done>><<run setup.BK.ui.renderDraft(document.getElementById('bk-draft'), setup.game, function(){ Engine.play('Grading') })>><</done>>
 <</if>>
-
-:: Grading [nobr]
-<h1>Grading</h1>
-<p>Grading goes here (Task 11).</p>
