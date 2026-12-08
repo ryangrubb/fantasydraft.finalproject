@@ -28,8 +28,17 @@
                  L.seasonTotal(roster, season, true));
   }
 
+  // Bonus timing: a free look period, then the bonus drains to 0.
+  var LOOK_SECONDS = 20;
+  var DRAIN_SECONDS = 30;
+
+  // Full bonus during the look period; then shrinks evenly to 0.
+  function bonusFraction(seconds) {
+    return Math.max(0, Math.min(1, 1 - (seconds - LOOK_SECONDS) / DRAIN_SECONDS));
+  }
+
   function speedBonus(seconds, isBest) {
-    return isBest ? 500 * Math.max(0, 1 - seconds / 30) : 0;
+    return isBest ? 500 * bonusFraction(seconds) : 0;
   }
 
   function adpOf(p) { return p.adp == null ? Infinity : p.adp; }
@@ -90,6 +99,9 @@
     indexSeason: indexSeason,
     addedValue: addedValue,
     speedBonus: speedBonus,
+    bonusFraction: bonusFraction,
+    LOOK_SECONDS: LOOK_SECONDS,
+    DRAIN_SECONDS: DRAIN_SECONDS,
     gradePick: gradePick,
     gradeDraft: gradeDraft,
     teamAverage: teamAverage

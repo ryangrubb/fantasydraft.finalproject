@@ -275,8 +275,17 @@ a:hover, .link-internal:hover { color: white; }
                  L.seasonTotal(roster, season, true));
   }
 
+  // Bonus timing: a free look period, then the bonus drains to 0.
+  var LOOK_SECONDS = 20;
+  var DRAIN_SECONDS = 30;
+
+  // Full bonus during the look period; then shrinks evenly to 0.
+  function bonusFraction(seconds) {
+    return Math.max(0, Math.min(1, 1 - (seconds - LOOK_SECONDS) / DRAIN_SECONDS));
+  }
+
   function speedBonus(seconds, isBest) {
-    return isBest ? 500 * Math.max(0, 1 - seconds / 30) : 0;
+    return isBest ? 500 * bonusFraction(seconds) : 0;
   }
 
   function adpOf(p) { return p.adp == null ? Infinity : p.adp; }
@@ -337,6 +346,9 @@ a:hover, .link-internal:hover { color: white; }
     indexSeason: indexSeason,
     addedValue: addedValue,
     speedBonus: speedBonus,
+    bonusFraction: bonusFraction,
+    LOOK_SECONDS: LOOK_SECONDS,
+    DRAIN_SECONDS: DRAIN_SECONDS,
     gradePick: gradePick,
     gradeDraft: gradeDraft,
     teamAverage: teamAverage
@@ -576,9 +588,8 @@ a:hover, .link-internal:hover { color: white; }
     if (timerId !== null) { clearInterval(timerId); timerId = null; }
   }
 
-  function bonusNow(game) {
-    var s = (performance.now() - game.pickOpenedAt) / 1000;
-    return Math.round(500 * Math.max(0, 1 - s / 30));
+  function secondsOpen(game) {
+    return (performance.now() - game.pickOpenedAt) / 1000;
   }
 
   // Fill slots greedily, taking players in ADP order (no ADP last).
@@ -687,8 +698,12 @@ a:hover, .link-internal:hover { color: white; }
 
       function tick() {
         if (!container.isConnected) { stopTimer(); return; }
-        var n = bonusNow(game);
-        label.textContent = 'Speed bonus: +' + n + ' (best pick only)';
+        var s = secondsOpen(game);
+        var n = Math.round(500 * BK.grading.bonusFraction(s));
+        var look = Math.ceil(BK.grading.LOOK_SECONDS - s);
+        label.textContent = look > 0
+          ? 'Speed bonus: +500 (best pick only) — clock starts in ' + look + 's'
+          : 'Speed bonus: +' + n + ' (best pick only)';
         fill.style.width = (n / 5) + '%';
       }
 
@@ -4894,7 +4909,7 @@ setup.game = null;
 &lt;h3&gt;Your team&#39;s needs matter&lt;/h3&gt;
 &lt;p&gt;The best pick depends on what you already have. A 4th RB helps you less than a WR you are missing, because only so many players can start for you each week.&lt;/p&gt;
 &lt;h3&gt;The speed bonus&lt;/h3&gt;
-&lt;p&gt;Pick fast for up to &lt;strong&gt;+500&lt;/strong&gt; extra points. The bonus shrinks to nothing after &lt;strong&gt;30 seconds&lt;/strong&gt;, and you only get it &lt;strong&gt;if you took the best player&lt;/strong&gt;. A quick bad pick earns nothing extra.&lt;/p&gt;
+&lt;p&gt;Pick fast for up to &lt;strong&gt;+500&lt;/strong&gt; extra points. You get &lt;strong&gt;20 seconds&lt;/strong&gt; to look over your options with the full bonus. Then the bonus shrinks to nothing over the next &lt;strong&gt;30 seconds&lt;/strong&gt;, and you only get it &lt;strong&gt;if you took the best player&lt;/strong&gt;. A quick bad pick earns nothing extra.&lt;/p&gt;
 &lt;h3&gt;Your results&lt;/h3&gt;
 &lt;p&gt;At the end you get two numbers. Your &lt;strong&gt;Ball Knowledge score&lt;/strong&gt; adds up your pick grades, with a maximum of &lt;strong&gt;15,000&lt;/strong&gt;. Your &lt;strong&gt;team weekly average&lt;/strong&gt; is how many points your drafted team averaged each week of the season.&lt;/p&gt;
 &lt;h3&gt;The other teams&lt;/h3&gt;
