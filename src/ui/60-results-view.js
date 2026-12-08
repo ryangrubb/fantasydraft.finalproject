@@ -10,7 +10,10 @@
   }
 
   function fmt(n) { return Number(n).toLocaleString('en-US'); }
-  function signed(v) { return '+' + Math.round(v); }
+  function signed(v) {
+    var r = Math.round(v);
+    return (r < 0 ? '\u2212' : '+') + Math.abs(r);
+  }
 
   // Grades the finished draft once per game; re-rendering reuses the stored result.
   function resultFor(game, scores) {

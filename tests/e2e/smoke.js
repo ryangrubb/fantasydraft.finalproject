@@ -123,7 +123,7 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     assert.equal(shown, sum, 'score equals the sum of pick points');
     assert.equal(await results.locator('.bk-grid tr').first().locator('th.wk').count(), 17);
     assert.ok(await results.locator('.bk-grid td.starter').count() > 0, 'starters highlighted');
-    assert.match(rt, /Rd 1\s.*You: .*\(\+-?\d+\).*Best: /);
+    assert.match(rt, /Rd 1\s.*You: .*\([+\-−]\d+\).*Best: /);
     assert.match(rt, /NEW HIGH SCORE/);
     assert.ok(await results.locator('.bk-grid tr.bk-total').count() === 1, 'team total row');
     // Re-rendering the same finished game does not submit again.
@@ -135,6 +135,23 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     });
     assert.equal(again.after, again.before);
     assert.equal(again.isNew, true, 'cached result keeps the NEW HIGH SCORE flag');
+
+    // In-progress season: label and week grid follow lastWeek (stub store, real scores untouched).
+    const partial = await page.evaluate(() => {
+      const g = SugarCube.setup.game;
+      const season = Object.assign({}, g.season, { lastWeek: 14 });
+      BK.grading.indexSeason(season);
+      const copy = Object.assign({}, g, { season, result: null });
+      const box = document.createElement('div');
+      BK.ui.renderResults(box, copy, { submit: () => ({ isNew: false, previous: null }) });
+      return {
+        text: box.innerText || box.textContent,
+        cols: box.querySelectorAll('.bk-grid tr:first-child th.wk').length
+      };
+    });
+    assert.match(partial.text, /through Week 14/);
+    assert.equal(partial.cols, 14);
+    assert.ok(!/through Week/.test(rt), 'finished season has no through-week label');
 
     // Title shows the high score; a persisted score survives a reload.
     await page.locator('#passages').getByText('Pick Another Season').waitFor();
