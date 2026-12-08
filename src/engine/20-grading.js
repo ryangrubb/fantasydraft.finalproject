@@ -19,10 +19,13 @@
     return p;
   }
 
+  // Season totals are sums of floats; strip accumulation drift so genuine ties compare equal.
+  function clean(v) { return Math.round(v * 1e6) / 1e6; }
+
   function addedValue(roster, candidate, season) {
     var L = lineup();
-    return L.seasonTotal(roster.concat([candidate]), season, true) -
-           L.seasonTotal(roster, season, true);
+    return clean(L.seasonTotal(roster.concat([candidate]), season, true) -
+                 L.seasonTotal(roster, season, true));
   }
 
   function speedBonus(seconds, isBest) {
@@ -36,7 +39,7 @@
     var roster = snap.rosterIds.map(function (id) { return lookup(season, id); });
     var baseTotal = L.seasonTotal(roster, season, true);
     var valueOf = function (p) {
-      return L.seasonTotal(roster.concat([p]), season, true) - baseTotal;
+      return clean(L.seasonTotal(roster.concat([p]), season, true) - baseTotal);
     };
 
     var pickedValue = valueOf(lookup(season, snap.pickedId));
@@ -77,6 +80,7 @@
   }
 
   function teamAverage(roster, season) {
+    if (!(season.lastWeek > 0)) return { avg: 0, weeks: [] };
     var weeks = lineup().weeklyBreakdown(roster, season);
     var sum = weeks.reduce(function (a, w) { return a + w.total; }, 0);
     return { avg: Math.round(sum / season.lastWeek * 10) / 10, weeks: weeks };

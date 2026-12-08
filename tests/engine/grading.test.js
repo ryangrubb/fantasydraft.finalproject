@@ -135,3 +135,22 @@ test('timing: 10 snapshots x 140 available over 17 weeks < 200ms', () => {
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   assert.ok(ms < 200, 'took ' + ms + 'ms');
 });
+
+test('genuine ties survive float drift: same weekly scores in different order', () => {
+  const a = [12.3, 8.1, 15.7, 9.9, 20.4, 3.3, 11.1, 14.6, 7.7, 18.2, 6.4, 13.5, 10.8, 16.9, 5.2, 19.1, 2.7];
+  const b = a.slice().reverse();
+  const s = mk([pl('a', 'WR', a), pl('b', 'WR', b), pl('c', 'RB', 1)]);
+  for (const id of ['a', 'b']) {
+    const g = gradePick(snap({ availableIds: ['a', 'b', 'c'], pickedId: id, seconds: 0 }), s);
+    assert.equal(g.isBest, true, id);
+    assert.equal(g.points, 1500, id);
+  }
+  // tie-break among unpicked tied players uses lowest ADP regardless of drift
+  const s2 = mk([pl('a', 'WR', a, 40), pl('b', 'WR', b, 20), pl('c', 'RB', 1)]);
+  assert.equal(gradePick(snap({ availableIds: ['a', 'b', 'c'], pickedId: 'c' }), s2).bestId, 'b');
+});
+
+test('teamAverage with lastWeek 0 is 0, not NaN', () => {
+  const s = mk([pl('q', 'QB', 10)], { lastWeek: 0 });
+  assert.deepEqual(teamAverage([s.byId.q], s), { avg: 0, weeks: [] });
+});
