@@ -1,7 +1,7 @@
 # Ball Knowledge — Design
 
 **Date:** 2026-12-08 (supersedes the 2026-11-17 "Fantasy Draft Game" design)
-**Status:** Awaiting approval
+**Status:** Awaiting approval (all review questions answered)
 **Repo:** `ryangrubb/fantasydraft.finalproject`
 **Current source:** `src/fantasy-draft.twee` (3 Harlowe passages, to be rewritten in SugarCube)
 
@@ -83,6 +83,7 @@ The original Harlowe-only plan was dropped after a speed test. Grading in Harlow
   - There's no time limit on picking.
   - The bonus runs out after 30 seconds.
   - It must never reward a fast wrong pick.
+  - **The bonus applies only to the best pick (✓).** Any other pick earns its accuracy points and no bonus.
 - **Results screen:**
   - Two headline figures: the Ball Knowledge score (pick points) and the team weekly average.
   - A pick-by-pick breakdown that shows the best pick you could have made.
@@ -95,7 +96,7 @@ The original Harlowe-only plan was dropped after a speed test. Grading in Harlow
 - **Pool:** about 150 players per season (more on this below).
 - **ADP display:** the ADP number is shown, and a position filter (All/QB/RB/WR/TE) sits above the list.
 - **Breakout players** are in the pool with no ADP. They're listed at the bottom with "—", and computer teams rarely take them early.
-- **Pick formula:** pick points = 1,000 × accuracy × speed multiplier. The speed multiplier goes from 1.5 at 0 seconds down to 1.0 at 30 seconds.
+- **Pick formula:** 1,000 × accuracy. The best pick also gets a speed bonus of up to +500, which shrinks to 0 at 30 seconds (see Grading).
 - **The update feature is a script in the repository,** not something the game does while you play.
 - **A bonus bar** on screen drains over the 30 seconds.
 
@@ -161,7 +162,7 @@ A script in the repo, e.g. `tools/update_data`. When run, it:
    - the lineup (1 QB, 2 RB, 2 WR, 1 TE, 1 FLEX, 3 bench)
    - that you're graded on each pick against the best pick you could have made, judged by what really happened that season
    - that position needs matter: a 4th RB helps less than a WR you're missing
-   - the speed bonus (up to +50%, gone after 30 seconds, and worthless on a wrong pick)
+   - the speed bonus (up to +500 points, gone after 30 seconds, and **only if you took the best player**)
    - the two figures on the results screen
 
    Linked from the title screen, and shown automatically the first time someone plays.
@@ -188,7 +189,7 @@ A script in the repo, e.g. `tools/update_data`. When run, it:
 - **Available players:** one list sorted by real ADP, with breakouts at the bottom (alphabetical, "—").
 - Each row shows ADP, name, position, team, and a Draft button.
 - **Position filter:** All / QB / RB / WR / TE.
-- **Bonus bar:** starts full (+50%) when the pick opens and drains to +0% at 30 seconds.
+- **Bonus bar:** starts full (+500) when the pick opens and drains to 0 at 30 seconds. It's labelled as only paying out for the best pick.
 - **The timer measures from when the pick screen appears to the click.** Using the filter doesn't pause it.
 
 ### Grading (the core)
@@ -216,9 +217,11 @@ Bench players count only in weeks when they'd outscore a starter, for example be
 - Floor at 0, cap at 1.
 - If the best added value is 0, every pick gets accuracy 1, because nobody could have helped.
 
-**Speed multiplier** = 1 + 0.5 × max(0, 1 − seconds ÷ 30).
+**Speed bonus** = 500 × max(0, 1 − seconds ÷ 30), **only if your pick was the best pick**. Otherwise it's 0. *(Author's decision: speed only pays off when you're right. A fast near-miss can never beat a slow perfect pick.)*
 
-**Pick points** = round(1,000 × accuracy × speed).
+**Pick points** = round(1,000 × accuracy + speed bonus).
+- Ties: if your player's added value equals the best, he counts as the best pick.
+- Examples: perfect and instant = 1,500; perfect after 30 seconds = 1,000; 85% and instant = 850.
 
 **Ball Knowledge score** = the sum of the 10 pick points. The maximum is 15,000.
 
