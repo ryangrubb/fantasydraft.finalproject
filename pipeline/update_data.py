@@ -19,6 +19,10 @@ OUT_DIR = ROOT / 'src' / 'data'
 FIRST_SEASON = 2010
 
 
+class SeasonError(Exception):
+    """A season that cannot be written correctly."""
+
+
 def parse_seasons(text):
     """'2010-2026', '2014', or '2014,2016-2018' -> sorted list of years."""
     years = set()
@@ -97,20 +101,23 @@ def process_season(year, current, collect_adp):
         nflverse.bye_weeks(year, refresh=refresh), last_week,
         {k: source[k] for k in ('site', 'snapshot', 'url')},
         first_game=nflverse.first_game_team(year, refresh=refresh))
+    if info['decoys'] < info['breakouts']:
+        raise SeasonError(f"{info['decoys']} decoys for {info['breakouts']} breakouts; "
+                          'refusing to write a pool that exposes the breakouts')
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / f'season-{year}.js').write_text(write_js.to_js(record), encoding='utf-8')
     return {'year': year, 'site': source['site'], 'snapshot': source['snapshot'],
-            'players': len(record['players']), 'breakouts': info['breakouts'],
+            'players': len(record['players']), 'breakouts': info['breakouts'], 'decoys': info['decoys'],
             'unmatched': len(unmatched), 'unmatched_names': [r['name'] for r in unmatched],
             'lastWeek': last_week}
 
 
 def print_summary(rows):
     print()
-    print(f"{'season':<7}{'source':<26}{'snapshot':<12}{'players':>8}{'breakouts':>10}{'unmatched':>10}")
+    print(f"{'season':<7}{'source':<26}{'snapshot':<12}{'players':>8}{'breakouts':>10}{'decoys':>8}{'unmatched':>10}")
     for r in rows:
         print(f"{r['year']:<7}{r['site']:<26}{r['snapshot']:<12}{r['players']:>8}"
-              f"{r['breakouts']:>10}{r['unmatched']:>10}")
+              f"{r['breakouts']:>10}{r['decoys']:>8}{r['unmatched']:>10}")
     for r in rows:
         if r['unmatched_names']:
             print(f"unmatched {r['year']}: {', '.join(r['unmatched_names'])}")
@@ -126,15 +133,22 @@ def main(argv=None):
     ap.add_argument('--no-build', action='store_true', help='skip tools/build.sh')
     args = ap.parse_args(argv)
 
-    summary = []
+    summary, failed = [], []
     for year in parse_seasons(args.seasons):
-        result = process_season(year, args.current, args.collect_adp)
+        try:
+            result = process_season(year, args.current, args.collect_adp)
+        except SeasonError as err:
+            print(f'{year}: ERROR, not written: {err}', file=sys.stderr)
+            failed.append(year)
+            continue
         if result:
             print(f"{year}: wrote src/data/season-{year}.js (through week {result['lastWeek']})")
             summary.append(result)
     print_summary(summary)
     if not args.no_build:
         subprocess.run([str(ROOT / 'tools' / 'build.sh')], check=True)
+    if failed:
+        sys.exit(f'seasons not written: {", ".join(map(str, failed))}')
 
 
 if __name__ == '__main__':

@@ -48,8 +48,9 @@ def build_season_detailed(year, weekly, prev_weekly, adp_matched, teams, byes, l
     best = {}
     for row in adp_matched:
         pid = row['player_id']
-        if pid in weekly and (pid not in best or row['adp'] < best[pid]['adp']):
+        if (pid not in best or row['adp'] < best[pid]['adp']):
             best[pid] = row
+    # Matched players with no stats this season stay (zeros): trimming uses ADP only.
     base = sorted(best.values(), key=lambda r: (r['adp'], r['player_id']))[:BASE_SIZE]
     pool = {r['player_id']: r for r in base}
 
@@ -71,7 +72,8 @@ def build_season_detailed(year, weekly, prev_weekly, adp_matched, teams, byes, l
     valid = set(byes)
 
     def player(pid, adp_row):
-        p = weekly[pid]
+        p = weekly.get(pid) or {'name': adp_row['name'], 'pos': adp_row['pos'],
+                                'wk': [0.0] * WEEKS}
         if adp_row is not None:
             team = adp_row['team']
         else:

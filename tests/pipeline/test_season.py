@@ -68,6 +68,19 @@ class PoolTest(unittest.TestCase):
         self.assertTrue(all(p['adp'] is None or p['adp'] <= 151 for p in rec['players']))
         self.assertIsNone(got[star]['adp'])  # re-enters only as a null-ADP breakout
 
+    def test_top_adp_player_with_no_stats_stays_with_zero_weeks(self):
+        ghost = 'P-QB002'
+        weekly = {k: v for k, v in self.weekly.items() if k != ghost}
+        rows = syn.adp_rows(self.weekly, count=160, skip=self.outside)
+        self.assertLess([r['player_id'] for r in rows].index(ghost), 10)
+        rec = build(weekly, self.prev, rows)
+        got = self.by_id(rec)
+        self.assertEqual(got[ghost]['wk'], [0.0] * 17)
+        self.assertEqual(got[ghost]['name'], self.weekly[ghost]['name'])
+        self.assertEqual(got[ghost]['pos'], 'QB')
+        base = {p['id'] for p in rec['players'] if p['adp'] is not None}
+        self.assertEqual(base, {r['player_id'] for r in sorted(rows, key=lambda r: r['adp'])[:150]})
+
     def test_high_scorer_outside_adp_is_breakout_with_null_adp(self):
         ids = self.by_id(self.rec())
         for pid in self.outside:
