@@ -15,7 +15,11 @@ class ParseSeasonsTest(unittest.TestCase):
 
 class MissingAdpModuleTest(unittest.TestCase):
     def test_exits_nonzero_with_message_when_adp_is_missing(self):
-        with mock.patch.dict('sys.modules', {'pipeline.adp': None}):
+        import pipeline
+        # Hide an already-imported pipeline.adp so the import really fails.
+        with mock.patch.dict('sys.modules', {'pipeline.adp': None}), \
+                mock.patch.dict(pipeline.__dict__):
+            pipeline.__dict__.pop('adp', None)
             with self.assertRaises(SystemExit) as cm:
                 update_data._adp_module()
         self.assertIn('pipeline.adp', str(cm.exception.code))

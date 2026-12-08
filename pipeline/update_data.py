@@ -94,19 +94,22 @@ def process_season(year, current, collect_adp):
         print(f'{year}: skipped (no completed week yet)')
         return None
     weekly = nflverse.weekly_ppr(year, refresh=refresh)
-    matched, unmatched = _adp_module().match(read_adp_csv(year), weekly, load_overrides())
+    adp = _adp_module()
+    matched, unmatched = adp.match(read_adp_csv(year), weekly, load_overrides(),
+                                   roster=adp.load_roster(year))
+    snapshot = source.get('snapshot') or source['end']
     record, info = season.build_season_detailed(
         year, weekly, load_prev_weekly(year), matched,
         nflverse.preseason_team(year, refresh=refresh),
         nflverse.bye_weeks(year, refresh=refresh), last_week,
-        {k: source[k] for k in ('site', 'snapshot', 'url')},
+        {'site': source['site'], 'snapshot': snapshot, 'url': source['url']},
         first_game=nflverse.first_game_team(year, refresh=refresh))
     if info['decoys'] < info['breakouts']:
         raise SeasonError(f"{info['decoys']} decoys for {info['breakouts']} breakouts; "
                           'refusing to write a pool that exposes the breakouts')
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / f'season-{year}.js').write_text(write_js.to_js(record), encoding='utf-8')
-    return {'year': year, 'site': source['site'], 'snapshot': source['snapshot'],
+    return {'year': year, 'site': source['site'], 'snapshot': snapshot,
             'players': len(record['players']), 'breakouts': info['breakouts'], 'decoys': info['decoys'],
             'unmatched': len(unmatched), 'unmatched_names': [r['name'] for r in unmatched],
             'lastWeek': last_week}
@@ -129,7 +132,7 @@ def main(argv=None):
     ap.add_argument('--current', type=int, default=2026,
                     help='season in progress; its stats are always re-downloaded')
     ap.add_argument('--collect-adp', action='store_true',
-                    help='collect ADP from archived pages instead of using stored CSVs')
+                    help='collect ADP from Fantasy Football Calculator instead of using stored CSVs')
     ap.add_argument('--no-build', action='store_true', help='skip tools/build.sh')
     args = ap.parse_args(argv)
 

@@ -1,0 +1,29 @@
+{
+  "2010": {
+    "site": "Fantasy Football Calculator",
+    "url": "https://fantasyfootballcalculator.com/adp/ppr/12-team/all/2010",
+    "drafts": 898,
+    "start": "2010-09-03",
+    "end": "2010-09-08",
+    "week1": "2010-09-09",
+    "after_kickoff": false
+  },
+  "2014": {
+    "site": "Fantasy Football Calculator",
+    "url": "https://fantasyfootballcalculator.com/adp/ppr/12-team/all/2014",
+    "drafts": 635,
+    "start": "2014-08-31",
+    "end": "2014-09-01",
+    "week1": "2014-09-04",
+    "after_kickoff": false
+  },
+  "2026": {
+    "site": "Fantasy Football Calculator",
+    "url": "https://fantasyfootballcalculator.com/adp/ppr/12-team/all/2026",
+    "drafts": 733,
+    "start": "2026-09-08",
+    "end": "2026-09-15",
+    "week1": "2026-09-09",
+    "after_kickoff": true
+  }
+}
