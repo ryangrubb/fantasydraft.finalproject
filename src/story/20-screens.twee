@@ -1,0 +1,6 @@
+:: Title
+<h1>Ball Knowledge</h1>
+<p><<link "Play" "PickSeason">><</link>></p>
+
+:: PickSeason
+Season picker goes here (Task 9).

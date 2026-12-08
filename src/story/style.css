@@ -1,0 +1,32 @@
+body {
+  background-color: #101820;
+  color: white;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 22px;
+}
+
+#story { margin-left: 0; }
+#ui-bar { display: none; }
+
+#passages {
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+  background-color: #101820;
+  color: white;
+}
+
+h1, h2, h3 {
+  font-family: Impact, "Arial Black", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: white;
+}
+
+h1 { font-size: 48px; }
+
+a, .link-internal {
+  color: #4da6ff;
+  font-weight: bold;
+}
+
+a:hover, .link-internal:hover { color: white; }

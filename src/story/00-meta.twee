@@ -1,0 +1,10 @@
+:: StoryTitle
+Ball Knowledge
+
+:: StoryData
+{
+  "ifid": "0B8A9D4A-0AA1-4A18-83CC-7A192CBCD90F",
+  "format": "SugarCube",
+  "format-version": "2.37.3",
+  "start": "Title"
+}

@@ -1,18 +1,22 @@
-# Fantasy Draft
+# Ball Knowledge
 
-An interactive fantasy football draft game built in [Twine](https://twinery.org/) with the Harlowe 3.3.9 story format.
+A fantasy-football draft quiz game built with [Twine](https://twinery.org/) / [SugarCube 2](https://www.motoslave.net/sugarcube/2/). Pick a past season, draft against computer teams using only preseason ADP, then see how your picks scored. The published game is a single HTML file that needs no server or network.
 
 ## Layout
 
 | Path | What it is |
 |------|------------|
-| `src/fantasy-draft.twee` | The story as plain text (Twee 3). Diff-friendly source of truth. |
-| `published/fantasy-draft.html` | The playable game, as published from Twine. Open it in a browser. |
-| `.claude/skills/` | [Superpowers](https://github.com/obra/superpowers) skills for Claude Code (MIT, see `.claude/skills/LICENSE`). |
+| `src/story/` | Twee passages and `style.css` (SugarCube story). |
+| `src/engine/` | Game logic in plain JavaScript (tested with `node --test`). |
+| `src/ui/` | UI passages and scripts. |
+| `src/data/` | Generated season data. |
+| `tools/` | `setup.sh`, `build.sh`, `test.sh`. `tools/vendor/` is downloaded, not committed. |
+| `tests/` | Engine, pipeline and end-to-end tests. |
+| `published/ball-knowledge.html` | The playable game. Open it in a browser. |
+| `docs/superpowers/` | Design spec and implementation plan. |
 
-## Working with the story
+## Commands
 
-- **In Twine:** Library → Import → choose `published/fantasy-draft.html` (or the `.twee` file). After editing, use Publish to File and save over `published/fantasy-draft.html`.
-- **From the command line:** [Tweego](https://www.motoslave.net/tweego/) compiles the Twee source: `tweego -o published/fantasy-draft.html src/fantasy-draft.twee`.
-
-Keep the `.twee` file and the published HTML in sync when committing, so changes show up as readable diffs.
+- `tools/setup.sh` downloads Tweego 2.1.1 and SugarCube 2.37.3 into `tools/vendor/` (safe to re-run).
+- `tools/build.sh` compiles the game to `published/ball-knowledge.html` (override with `BK_OUT`).
+- `tools/test.sh` runs the engine tests, the pipeline tests and the browser smoke test. The e2e test needs Playwright with Chromium installed globally.
