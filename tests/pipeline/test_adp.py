@@ -98,7 +98,44 @@ class MatchTest(unittest.TestCase):
         self.assertEqual(matched[0]['player_id'], 'A')
 
 
+class SameNameTest(unittest.TestCase):
+    def rows(self):
+        return [{'name': 'Steve Smith', 'pos': 'WR', 'team': 'NYG', 'adp': 32.1},
+                {'name': 'Steve Smith', 'pos': 'WR', 'team': 'CAR', 'adp': 36.0}]
+
+    def weekly(self):
+        return {'CAR1': weekly_rec('Steve Smith', 'WR', 16), 'NYG1': weekly_rec('Steve Smith', 'WR', 10)}
+
+    def test_team_breaks_the_tie(self):
+        teams = {'CAR1': 'CAR', 'NYG1': 'NYG'}
+        matched, _ = adp.match(self.rows(), self.weekly(), {}, teams=teams)
+        self.assertEqual({m['team']: m['player_id'] for m in matched}, {'NYG': 'NYG1', 'CAR': 'CAR1'})
+
+    def test_team_alias_is_normalized(self):
+        teams = {'A': 'LAR', 'B': 'LAC'}
+        weekly = {'A': weekly_rec('Pat Smith', 'WR', 5), 'B': weekly_rec('Pat Smith', 'WR', 16)}
+        row = {'name': 'Pat Smith', 'pos': 'WR', 'team': 'STL', 'adp': 5.0}
+        matched, _ = adp.match([row], weekly, {}, teams=teams)
+        self.assertEqual(matched[0]['player_id'], 'A')
+
+    def test_no_team_info_falls_back_to_games(self):
+        matched, _ = adp.match(self.rows(), self.weekly(), {})
+        self.assertEqual({m['player_id'] for m in matched}, {'CAR1'})
+
+    def test_override_with_team_beats_override_without(self):
+        overrides = {('Steve Smith', 'WR'): 'CAR1', ('Steve Smith', 'WR', 'NYG'): 'NYG1'}
+        matched, _ = adp.match(self.rows(), self.weekly(), overrides)
+        self.assertEqual({m['team']: m['player_id'] for m in matched}, {'NYG': 'NYG1', 'CAR': 'CAR1'})
+
+
 class OverridesTest(unittest.TestCase):
+    def test_team_column(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'o.csv'
+            p.write_text('adp_name,pos,team,nflverse_player_id\nA B,WR,NYG,00-2\nC D,RB,,00-3\n',
+                         encoding='utf-8')
+            self.assertEqual(adp.load_overrides(p), {('A B', 'WR', 'NYG'): '00-2', ('C D', 'RB'): '00-3'})
+
     def test_load(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / 'o.csv'

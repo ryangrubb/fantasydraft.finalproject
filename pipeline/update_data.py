@@ -47,12 +47,8 @@ def load_sources():
 
 
 def load_overrides():
-    """{(adp_name, pos): player_id} from data/adp/name_overrides.csv."""
-    path = ADP_DIR / 'name_overrides.csv'
-    if not path.exists():
-        return {}
-    with open(path, newline='', encoding='utf-8') as f:
-        return {(r['adp_name'], r['pos']): r['nflverse_player_id'] for r in csv.DictReader(f)}
+    """{(adp_name, pos[, team]): player_id} from data/adp/name_overrides.csv."""
+    return _adp_module().load_overrides()
 
 
 def read_adp_csv(year):
@@ -89,18 +85,22 @@ def process_season(year, current, collect_adp):
         print(f'{year}: skipped (no ADP source recorded)')
         return None
 
+    # The stats release can lag the schedule's scores: never ship a week with no stats.
     last_week = nflverse.last_completed_week(year, refresh=refresh)
+    if last_week:
+        last_week = min(last_week, nflverse.last_stats_week(year, refresh=refresh))
     if last_week == 0:
         print(f'{year}: skipped (no completed week yet)')
         return None
     weekly = nflverse.weekly_ppr(year, refresh=refresh)
     adp = _adp_module()
+    teams = nflverse.preseason_team(year, refresh=refresh)
     matched, unmatched = adp.match(read_adp_csv(year), weekly, load_overrides(),
-                                   roster=adp.load_roster(year))
+                                   roster=adp.load_roster(year), teams=teams)
     snapshot = source.get('snapshot') or source['end']
     record, info = season.build_season_detailed(
         year, weekly, load_prev_weekly(year), matched,
-        nflverse.preseason_team(year, refresh=refresh),
+        teams,
         nflverse.bye_weeks(year, refresh=refresh), last_week,
         {'site': source['site'], 'snapshot': snapshot, 'url': source['url']},
         first_game=nflverse.first_game_team(year, refresh=refresh))

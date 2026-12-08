@@ -134,6 +134,17 @@ def last_completed_week(year, schedule_path=None, refresh=False):
     return max((w for w, done in scored.items() if done), default=0)
 
 
+def last_stats_week(year, path=None, refresh=False):
+    """Highest regular-season week (<= 17) that has any row in the stats file.
+
+    The stats release can lag the schedule's final scores; capping at this
+    keeps an unstatted week from shipping as zeros.
+    """
+    weeks = [int(r['week']) for r in _read(_stats_path(year, path, refresh))
+             if r['season_type'] == 'REG' and 1 <= int(r['week']) <= WEEKS]
+    return max(weeks, default=0)
+
+
 def preseason_team(year, path=None, refresh=False):
     """{player_id: team} from the Week 1 regular-season weekly roster.
 

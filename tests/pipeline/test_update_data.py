@@ -45,6 +45,31 @@ class SkipTest(unittest.TestCase):
         self.assertIn('no ADP source', out.getvalue())
 
 
+class LastWeekCapTest(unittest.TestCase):
+    def test_stats_lagging_schedule_caps_last_week(self):
+        from tests.pipeline import synthetic as syn
+        weekly = syn.make_weekly(1)
+        sources = {'2030': {'site': 'S', 'snapshot': '2030-09-01', 'url': 'u'}}
+        n = update_data.nflverse
+        seen = {}
+        with mock.patch.object(update_data, 'load_sources', return_value=sources), \
+                mock.patch.object(update_data, '_adp_module', return_value=mock.Mock(match=mock.Mock(return_value=([], [])))), \
+                mock.patch.object(update_data, 'read_adp_csv', return_value=[]), \
+                mock.patch.object(update_data, 'load_overrides', return_value={}), \
+                mock.patch.object(update_data, 'load_prev_weekly', return_value={}), \
+                mock.patch.object(update_data.season, 'build_season_detailed',
+                                  side_effect=lambda *a, **k: seen.update(last=a[6]) or (_ for _ in ()).throw(KeyError('stop'))), \
+                mock.patch.object(n, 'last_completed_week', return_value=14), \
+                mock.patch.object(n, 'last_stats_week', return_value=12), \
+                mock.patch.object(n, 'weekly_ppr', return_value=weekly), \
+                mock.patch.object(n, 'preseason_team', return_value={}), \
+                mock.patch.object(n, 'first_game_team', return_value={}), \
+                mock.patch.object(n, 'bye_weeks', return_value=syn.make_byes()):
+            with self.assertRaises(KeyError):
+                update_data.process_season(2030, 2030, False)
+        self.assertEqual(seen['last'], 12)
+
+
 class DecoyShortfallTest(unittest.TestCase):
     def run_season(self, prev):
         from tests.pipeline import synthetic as syn
@@ -64,6 +89,7 @@ class DecoyShortfallTest(unittest.TestCase):
                 mock.patch.object(update_data, 'load_prev_weekly', return_value=prev), \
                 mock.patch.object(update_data, 'OUT_DIR') as out, \
                 mock.patch.object(n, 'last_completed_week', return_value=17), \
+                mock.patch.object(n, 'last_stats_week', return_value=17), \
                 mock.patch.object(n, 'weekly_ppr', return_value=weekly), \
                 mock.patch.object(n, 'preseason_team', return_value={}), \
                 mock.patch.object(n, 'first_game_team', return_value={}), \

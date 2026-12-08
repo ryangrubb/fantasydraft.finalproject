@@ -16,7 +16,7 @@ from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
-from pipeline import nflverse
+from pipeline import nflverse, season
 
 ROOT = Path(__file__).resolve().parents[1]
 ADP_DIR = ROOT / 'data' / 'adp'
@@ -160,12 +160,17 @@ def normalize(name):
 
 
 def load_overrides(path=None):
-    """{(adp_name, pos): player_id} from name_overrides.csv ({} if absent)."""
+    """{(adp_name, pos[, team]): player_id} from name_overrides.csv ({} if absent).
+
+    The team column is optional; a row with a team only applies to ADP rows
+    with that team and wins over a row without one."""
     path = Path(path) if path else ADP_DIR / 'name_overrides.csv'
     if not path.exists():
         return {}
     with open(path, newline='', encoding='utf-8') as f:
-        return {(r['adp_name'], r['pos']): r['nflverse_player_id'] for r in csv.DictReader(f)}
+        return {((r['adp_name'], r['pos'], r['team']) if r.get('team')
+                 else (r['adp_name'], r['pos'])): r['nflverse_player_id']
+                for r in csv.DictReader(f)}
 
 
 def load_roster(year, path=None):
@@ -182,13 +187,16 @@ def load_roster(year, path=None):
     return {pid: {**rec, 'weeks': len(rec['weeks'])} for pid, rec in seen.items()}
 
 
-def match(rows, weekly, overrides, roster=None):
+def match(rows, weekly, overrides, roster=None, teams=None):
     """(matched, unmatched): rows gain 'player_id'.
 
     Candidates come from `weekly` (stats) and `roster` (weekly rosters, for
     players with no stats). Matching is on (normalized name, pos); with several
-    candidates the one with most games played, then most roster weeks, wins.
+    candidates, those on the row's team (`teams`: {player_id: preseason team})
+    are preferred, then the one with most games played, then most roster weeks.
     """
+    teams = teams or {}
+    valid = set(teams.values())
     candidates = {}
 
     def add(pid, name, pos, games, weeks):
@@ -203,10 +211,14 @@ def match(rows, weekly, overrides, roster=None):
 
     matched, unmatched = [], []
     for row in rows:
-        pid = overrides.get((row['name'], row['pos']))
+        team = season.normalize_team(row.get('team'), valid)
+        pid = overrides.get((row['name'], row['pos'], row.get('team'))) \
+            or overrides.get((row['name'], row['pos']))
         if pid is None:
             options = candidates.get((normalize(row['name']), row['pos']))
             if options:
+                same_team = {k: v for k, v in options.items() if teams.get(k) == team}
+                options = same_team or options
                 pid = max(options, key=lambda k: (options[k], k))
         if pid is None:
             unmatched.append(row)
@@ -224,7 +236,8 @@ def main(argv=None):
         print(f'{args.year}: no source')
         return
     weekly = nflverse.weekly_ppr(args.year)
-    matched, unmatched = match(rows, weekly, load_overrides(), roster=load_roster(args.year))
+    matched, unmatched = match(rows, weekly, load_overrides(), roster=load_roster(args.year),
+                               teams=nflverse.preseason_team(args.year))
     print(f"{args.year}: {source['site']} {source['url']}")
     print(f"  mock drafts {source['start']} to {source['end']} ({source['drafts']} drafts); "
           f"Week 1 {source['week1']}; after kickoff: {source['after_kickoff']}")

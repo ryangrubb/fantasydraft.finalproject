@@ -135,6 +135,24 @@ class ScheduleTest(unittest.TestCase):
             self.assertEqual(nflverse.last_completed_week(2010, schedule_path=p), 17)
 
 
+class LastStatsWeekTest(unittest.TestCase):
+    def test_full_season_is_17(self):
+        self.assertEqual(nflverse.last_stats_week(2024, path=STATS[2024]), 17)
+
+    def test_stats_file_lagging_the_schedule(self):
+        with open(STATS[2024], newline='') as f:
+            reader = csv.DictReader(f)
+            header, rows = reader.fieldnames, list(reader)
+        rows = [r for r in rows if int(r['week']) <= 12]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'stats.csv'
+            with open(p, 'w', newline='') as f:
+                w = csv.DictWriter(f, header, lineterminator='\n')
+                w.writeheader()
+                w.writerows(rows)
+            self.assertEqual(nflverse.last_stats_week(2024, path=p), 12)
+
+
 class PreseasonTeamTest(unittest.TestCase):
     def test_week_one_team(self):
         teams = nflverse.preseason_team(2024, path=ROSTER[2024])
