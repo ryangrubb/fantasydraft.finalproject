@@ -36,13 +36,16 @@ test('board wobble stays within +-15% and nulls use 200', () => {
   }
 });
 
-test('top-3 ADP player is gone by pick 5 across 200 seeds', () => {
+test('top-3 ADP players are all gone by the user\'s pick 6 across 200 seeds', () => {
+  const players = [pl('top1', 'RB', 1.7), pl('top2', 'WR', 4.5), pl('top3', 'RB', 4.7), pl('next', 'WR', 7.5)];
+  for (let i = 0; i < 150; i++) players.push(pl('p' + i, POS[i % 4], 9 + i));
+  const season = { year: 2099, weeks: 17, lastWeek: 17, repl: { QB: 14, RB: 7, WR: 8, TE: 5 }, players };
   for (let s = 0; s < 200; s++) {
-    const g = newGame(mkSeason(), 5, mulberry32(s));
+    const g = newGame(season, 5, mulberry32(s));
     advanceToUser(g);
     assert.equal(g.pickIndex, 5);
-    const gone = ['top1', 'top2', 'top3'].filter((id) => !g.available.includes(id));
-    assert.ok(gone.length >= 1, 'seed ' + s);
+    ['top1', 'top2', 'top3'].forEach((id) => assert.ok(!g.available.includes(id), id + ' left at seed ' + s));
+    assert.ok(g.sinceLastTurn.slice(0, 4).some((x) => x.id === 'top1'), 'top1 not in picks 1-4 at seed ' + s);
   }
 });
 
