@@ -1,0 +1,44 @@
+:: Title [nobr]
+<h1>Ball Knowledge</h1>
+<p>Can you draft a fantasy football team as well as the players who really knew ball that summer?</p>
+<p><<if $seenHowTo>><<link "Play" "PickSeason">><</link>><<else>><<link "Play" "HowToPlay">><<set $seenHowTo to true>><<run memorize('bk-seen-howto', true)>><</link>><</if>></p>
+<p><<link "How to Play" "HowToPlay">><</link>></p>
+<<set _top to setup.scores.overall(setup.currentWeeks)>>
+<p class="best"><<if _top>>Best Ball Knowledge score: <strong><<= _top.score.toLocaleString('en-US')>></strong> (<<= _top.year>> season)<<else>>No high score yet<</if>></p>
+
+:: HowToPlay
+<h1>How to Play</h1>
+<h3>What is a draft?</h3>
+<p>In fantasy football, everyone builds a team of real NFL players by taking turns choosing them. That is a draft. Here, 12 teams take turns picking over 10 rounds, in a snake order: the order flips every round, so if you pick first in round 1 you pick last in round 2. A player can only be on one team, so once he is taken, he is gone.</p>
+<h3>Your lineup</h3>
+<p>Your team starts <strong>1 QB, 2 RB, 2 WR, 1 TE and 1 FLEX</strong> (a FLEX can be a RB, WR or TE), and keeps <strong>3 bench</strong> players. Players score fantasy points for what they did in real games: yards, touchdowns and catches.</p>
+<h3>How each pick is graded</h3>
+<p>You are graded on every pick against the best pick you could have made, judged by what really happened that season. Take the best player available and you earn the full 1,000 points for that pick. Take someone worse and you earn a share of it.</p>
+<h3>Your team's needs matter</h3>
+<p>The best pick depends on what you already have. A 4th RB helps you less than a WR you are missing, because only so many players can start for you each week.</p>
+<h3>The speed bonus</h3>
+<p>Pick fast for up to <strong>+500</strong> extra points. The bonus shrinks to nothing after <strong>30 seconds</strong>, and you only get it <strong>if you took the best player</strong>. A quick bad pick earns nothing extra.</p>
+<h3>Your results</h3>
+<p>At the end you get two numbers. Your <strong>Ball Knowledge score</strong> adds up your pick grades, with a maximum of <strong>15,000</strong>. Your <strong>team weekly average</strong> is how many points your drafted team averaged each week of the season.</p>
+<h3>The other teams</h3>
+<p>The 11 computer teams draft like real people did that preseason, following the real average draft position (ADP) from before the season began. You never see how players actually did until your draft is over.</p>
+<p><<link "Pick a season" "PickSeason">><</link>> | <<link "Back to title" "Title">><</link>></p>
+
+:: PickSeason [nobr]
+<h1>Pick a Season</h1>
+<p>Which preseason do you want to draft in?</p>
+<ul class="seasons">
+<<for _y range setup.years>>
+<<set _b to setup.scores.best(_y, setup.currentWeeks[_y])>>
+<li><<capture _y>><<link `_y + " season"` "DraftPosition">><<set $year to _y>><</link>><</capture>> <span class="best">- <<if _b !== null>>best: <<= _b.toLocaleString('en-US')>><<else>>not played yet<</if>></span></li>
+<</for>>
+</ul>
+<p><<link "Back to title" "Title">><</link>></p>
+
+:: DraftPosition [nobr]
+<h1>$year Draft</h1>
+<<set $userTeam to random(0, 11)>>
+<<set _pick to BK.draft.ordinal($userTeam + 1)>>
+<p>You have the <strong><<= _pick>> pick</strong> in the first round.</p>
+<p><<link "Start the draft" "Draft">><<run setup.game = BK.draft.newGame(BK.seasons[$year], $userTeam, BK.draft.mulberry32(Date.now() % 2147483647)); BK.draft.advanceToUser(setup.game)>><</link>></p>
+<p><<link "Back" "PickSeason">><</link>></p>

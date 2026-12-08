@@ -1,0 +1,18 @@
+:: Grading [nobr]
+<<if !setup.game>>
+<<goto "Title">>
+<<else>>
+<h1>Grading</h1>
+<p>Grading your picks…</p>
+<<timed 50ms>><<goto "Results">><</timed>>
+<</if>>
+
+:: Results [nobr]
+<<if !setup.game>>
+<<goto "Title">>
+<<else>>
+<h1>Results</h1>
+<div id="bk-results" class="bk-results"></div>
+<<done>><<if setup.game>><<run setup.BK.ui.renderResults(document.getElementById('bk-results'), setup.game, setup.scores)>><</if>><</done>>
+<p><<link "Play Again" "DraftPosition">><</link>> | <<link "Pick Another Season" "PickSeason">><</link>></p>
+<</if>>

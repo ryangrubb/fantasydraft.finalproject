@@ -1,0 +1,8 @@
+:: Draft [nobr]
+<<if !setup.game>>
+<<goto "Title">>
+<<else>>
+<h1>Draft</h1>
+<div id="bk-draft"></div>
+<<done>><<run setup.BK.ui.renderDraft(document.getElementById('bk-draft'), setup.game, function(){ Engine.play('Grading') })>><</done>>
+<</if>>

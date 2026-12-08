@@ -1,0 +1,15 @@
+:: StoryInit [nobr]
+<<script>>
+setup.BK = window.BK;
+setup.scores = BK.scores.create({
+  get: function (k) { return recall(k); },
+  set: function (k, v) { memorize(k, v); }
+});
+setup.years = Object.keys(BK.seasons).map(Number).sort(function (a, b) { return b - a; });
+setup.currentWeeks = {};
+setup.years.forEach(function (y) { setup.currentWeeks[y] = BK.seasons[y].lastWeek; });
+setup.game = null;
+<</script>>
+<<set $seenHowTo to (recall('bk-seen-howto') === true)>>
+<<set $year to null>>
+<<set $userTeam to 0>>
