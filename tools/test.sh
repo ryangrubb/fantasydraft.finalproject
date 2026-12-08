@@ -6,7 +6,7 @@ export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 fail=0
 run() { echo "== $*"; "$@" || fail=1; }
 
-[ -d tests/engine ] && run node --test tests/engine/
+[ -d tests/engine ] && run node --test tests/engine/*.test.js
 [ -d tests/pipeline ] && run python3 -m unittest discover -s tests/pipeline -t .
 
 if [ -f tests/fixtures/season-fixture.js ]; then
