@@ -121,7 +121,10 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     const sum = pts.reduce((a, t) => a + Number(t.replace(/,/g, '')), 0);
     const shown = Number((await results.locator('.bk-stat-value').first().innerText()).replace(/,/g, ''));
     assert.equal(shown, sum, 'score equals the sum of pick points');
-    assert.equal(await results.locator('.bk-grid tr').first().locator('th.wk').count(), 17);
+    // A season in progress shows only the weeks played so far.
+    const lastWeek = await page.evaluate(() => SugarCube.setup.game.season.lastWeek);
+    assert.equal(await results.locator('.bk-grid tr').first().locator('th.wk').count(), lastWeek);
+    if (lastWeek < 17) assert.match(rt, new RegExp(`through Week ${lastWeek}`));
     assert.ok(await results.locator('.bk-grid td.starter').count() > 0, 'starters highlighted');
     assert.match(rt, /Rd 1\s.*You: .*\([+\-−]\d+\).*Best: /);
     assert.match(rt, /NEW HIGH SCORE/);
@@ -151,7 +154,7 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     });
     assert.match(partial.text, /through Week 14/);
     assert.equal(partial.cols, 14);
-    assert.ok(!/through Week/.test(rt), 'finished season has no through-week label');
+    if (lastWeek === 17) assert.ok(!/through Week/.test(rt), 'finished season has no through-week label');
 
     // Title shows the high score; a persisted score survives a reload.
     await page.locator('#passages').getByText('Pick Another Season').waitFor();

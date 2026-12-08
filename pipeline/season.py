@@ -74,10 +74,10 @@ def build_season_detailed(year, weekly, prev_weekly, adp_matched, teams, byes, l
     def player(pid, adp_row):
         p = weekly.get(pid) or {'name': adp_row['name'], 'pos': adp_row['pos'],
                                 'wk': [0.0] * WEEKS}
-        if adp_row is not None:
-            team = adp_row['team']
-        else:
-            team = teams.get(pid) or first_game.get(pid)
+        # Preseason team = Week 1 roster. The ADP site's team column can
+        # reflect later trades, so it is only a fallback.
+        team = teams.get(pid) or (adp_row['team'] if adp_row is not None else None) \
+            or first_game.get(pid)
         team = normalize_team(team, valid)
         return {
             'id': pid, 'name': p['name'], 'pos': p['pos'], 'team': team,

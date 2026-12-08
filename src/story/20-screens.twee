@@ -30,7 +30,7 @@
 <ul class="seasons">
 <<for _y range setup.years>>
 <<set _b to setup.scores.best(_y, setup.currentWeeks[_y])>>
-<li><<link `_y + " season"` "DraftPosition">><<set $year to _y>><</link>> <span class="best">- <<if _b !== null>>best: <<= _b.toLocaleString('en-US')>><<else>>not played yet<</if>></span></li>
+<li><<capture _y>><<link `_y + " season"` "DraftPosition">><<set $year to _y>><</link>><</capture>> <span class="best">- <<if _b !== null>>best: <<= _b.toLocaleString('en-US')>><<else>>not played yet<</if>></span></li>
 <</for>>
 </ul>
 <p><<link "Back to title" "Title">><</link>></p>

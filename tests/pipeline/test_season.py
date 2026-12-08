@@ -151,11 +151,17 @@ class TeamAndByeTest(unittest.TestCase):
         rec = build(self.weekly, None, self.rows, **kw)
         return {p['id']: p for p in rec['players']}
 
-    def test_adp_row_team_wins_and_bye_follows(self):
+    def test_preseason_roster_team_wins_over_adp_row_and_bye_follows(self):
+        # The ADP site's team column can reflect later trades (2022 McCaffrey).
         row = self.rows[0]
         p = self.players(teams={row['player_id']: 'KC'})[row['player_id']]
+        self.assertEqual(p['team'], 'KC')
+        self.assertEqual(p['bye'], syn.make_byes()['KC'])
+
+    def test_adp_row_team_is_fallback_without_roster_team(self):
+        row = self.rows[0]
+        p = self.players(teams={})[row['player_id']]
         self.assertEqual(p['team'], row['team'])
-        self.assertEqual(p['bye'], syn.make_byes()[row['team']])
 
     def test_null_adp_uses_preseason_team_then_first_game(self):
         got = self.players(teams={'P-WR089': 'KC'}, first_game={'P-WR089': 'DAL', 'P-WR088': 'DEN'})
