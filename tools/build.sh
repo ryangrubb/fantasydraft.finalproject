@@ -8,4 +8,4 @@ mkdir -p src/data "$(dirname "$OUT")"
 extra=()
 [ -n "${BK_EXTRA_DATA:-}" ] && extra+=("$BK_EXTRA_DATA")
 TWEEGO_PATH=tools/vendor/tweego/storyformats tools/vendor/tweego/tweego \
-  -o "$OUT" src/story src/engine src/ui src/data "${extra[@]}"
+  -o "$OUT" src/story src/engine src/ui src/data ${extra[@]+"${extra[@]}"}

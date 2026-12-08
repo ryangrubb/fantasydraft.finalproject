@@ -17,7 +17,7 @@ A fantasy-football draft quiz game built with [Twine](https://twinery.org/) / [S
 
 ## Commands
 
-- `tools/setup.sh` downloads Tweego 2.1.1 and SugarCube 2.37.3 into `tools/vendor/` (safe to re-run).
+- `tools/setup.sh` downloads Tweego 2.1.1 and SugarCube 2.37.3 into `tools/vendor/` (safe to re-run). It fetches the linux-x64 Tweego, so rebuilding and updating data needs Linux; playing the committed HTML works anywhere.
 - `tools/build.sh` compiles the game to `published/ball-knowledge.html` (override with `BK_OUT`).
 - `tools/test.sh` runs the engine tests, the pipeline tests and the browser smoke test. The e2e test needs Playwright with Chromium installed globally.
 
@@ -82,6 +82,8 @@ This re-downloads the current season's nflverse stats, keeps the stored ADP in `
 2. Read the summary. If it lists unmatched names, add a row for each one to `data/adp/name_overrides.csv` (`adp_name,pos,nflverse_player_id`), looking the id up in the nflverse stats or weekly roster file for that season, and rerun. nflverse sometimes lists a player at the wrong position, so use the position the ADP list gives.
 3. Check `data/adp/sources.json` for the season: if `after_kickoff` is true, add the "some drafts happened after Week 1" flag to the season table above.
 4. Run `tools/test.sh`, then commit `data/adp/`, `src/data/` and `published/`.
+
+If a known season shows `null` in `data/adp/sources.json` after `--collect-adp` (a transient fetch failure), restore it with `git checkout data/adp/sources.json`.
 
 If a season has no usable ADP source (fewer than 100 rows), the pipeline skips it; list it under "Seasons left out".
 
