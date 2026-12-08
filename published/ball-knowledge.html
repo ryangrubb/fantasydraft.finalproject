@@ -598,6 +598,7 @@ a:hover, .link-internal:hover { color: white; }
   }
 
   function renderDraft(container, game, onDone) {
+    if (!container) return;
     stopTimer();
     if (BK.draft.isDone(game)) { onDone(); return; }
     var filter = 'ALL';
@@ -614,7 +615,7 @@ a:hover, .link-internal:hover { color: white; }
       rosterBySlot(game).forEach(function (p, i) {
         var li = el('li', p ? 'filled' : 'empty');
         li.appendChild(el('span', 'bk-slot', SLOTS[i]));
-        li.appendChild(el('span', 'bk-slot-player', p ? p.name + ' (' + p.pos + ')' : '—'));
+        li.appendChild(el('span', 'bk-slot-player', p ? p.name + ' (' + p.pos + ', ' + p.team + ')' : '—'));
         slots.appendChild(li);
       });
       head.appendChild(slots);
@@ -626,7 +627,7 @@ a:hover, .link-internal:hover { color: white; }
         var ul = el('ul');
         game.sinceLastTurn.forEach(function (s) {
           var p = game.season.byId[s.id];
-          ul.appendChild(el('li', null, s.pick + ' — ' + p.name + ' (' + p.pos + ')'));
+          ul.appendChild(el('li', null, s.pick + ' — ' + p.name + ' (' + p.pos + ', ' + p.team + ')'));
         });
         since.appendChild(ul);
       } else {
@@ -670,7 +671,8 @@ a:hover, .link-internal:hover { color: white; }
           var td = el('td');
           var btn = el('button', 'bk-draft-btn', 'Draft');
           btn.type = 'button';
-          btn.addEventListener('click', function () {
+          btn.addEventListener('click', function (e) {
+            if (BK.draft.isDone(game) || e.detail > 1) return;
             stopTimer();
             var seconds = (performance.now() - game.pickOpenedAt) / 1000;
             BK.draft.userPick(game, p.id, seconds);
@@ -744,7 +746,10 @@ a:hover, .link-internal:hover { color: white; }
     return d;
   }
 
+  function who(p) { return p.name + ' (' + p.pos + ', ' + p.team + ')'; }
+
   function renderResults(container, game, scores) {
+    if (!container) return;
     var res = resultFor(game, scores);
     var season = game.season;
     var byId = season.byId;
@@ -764,8 +769,8 @@ a:hover, .link-internal:hover { color: white; }
     res.graded.picks.forEach(function (g) {
       var tr = el('tr', 'bk-pick-row');
       tr.appendChild(el('td', 'rd', 'Rd ' + g.round));
-      tr.appendChild(el('td', 'you', 'You: ' + byId[g.pickedId].name + ' (' + signed(g.pickedValue) + ')'));
-      tr.appendChild(el('td', 'best', 'Best: ' + byId[g.bestId].name + ' (' + signed(g.bestValue) + ')' + (g.isBest ? ' ✓' : '')));
+      tr.appendChild(el('td', 'you', 'You: ' + who(byId[g.pickedId]) + ' (' + signed(g.pickedValue) + ')'));
+      tr.appendChild(el('td', 'best', 'Best: ' + who(byId[g.bestId]) + ' (' + signed(g.bestValue) + ')' + (g.isBest ? ' ✓' : '')));
       tr.appendChild(el('td', 'secs', Math.round(g.seconds) + 's'));
       tr.appendChild(el('td', 'pts', fmt(g.points)));
       list.appendChild(tr);
@@ -788,7 +793,7 @@ a:hover, .link-internal:hover { color: white; }
     game.rosters[game.userTeam].forEach(function (id) {
       var p = byId[id];
       var tr = el('tr');
-      tr.appendChild(el('td', 'who', p.name + ' (' + p.pos + ')'));
+      tr.appendChild(el('td', 'who', who(p)));
       for (var wk = 1; wk <= season.lastWeek; wk++) {
         var v = p.wk[wk - 1];
         var bye = v === 0 && wk === p.bye;
@@ -839,7 +844,7 @@ a:hover, .link-internal:hover { color: white; }
       {"id": "00-0019641", "name": "Thomas Jones", "pos": "RB", "team": "KC", "adp": 95.2, "bye": 4, "wk": [3.9, 9.8, 16.6, 0.0, 1.9, 18.0, 18.5, 9.2, 3.2, 3.2, 19.1, 11.2, 14.7, 0.1, 14.8, 3.1, 2.5]},
       {"id": "00-0020245", "name": "Mike Vick", "pos": "QB", "team": "PHI", "adp": null, "bye": 8, "wk": [21.3, 23.1, 32.6, 3.7, 0.0, 0.0, 0.0, 0.0, 26.1, 49.3, 19.7, 23.7, 28.9, 22.4, 38.7, 20.8, 0.0]},
       {"id": "00-0020270", "name": "Correll Buckhalter", "pos": "RB", "team": "DEN", "adp": null, "bye": 9, "wk": [-0.5, 7.9, 10.5, 15.1, 3.5, 2.0, 0.0, 6.3, 0.0, 2.9, 1.9, 1.2, 0.0, 1.0, 3.0, 24.2, 9.7]},
-      {"id": "00-0020337", "name": "Steve Smith", "pos": "WR", "team": "CAR", "adp": 32.1, "bye": 6, "wk": [18.5, 15.6, 5.2, 3.1, 0.0, 0.0, 7.0, 15.5, 1.9, 7.7, 8.6, 5.3, 8.4, 4.6, 4.2, 4.7, 0.0]},
+      {"id": "00-0020337", "name": "Steve Smith", "pos": "WR", "team": "CAR", "adp": 36.0, "bye": 6, "wk": [18.5, 15.6, 5.2, 3.1, 0.0, 0.0, 7.0, 15.5, 1.9, 7.7, 8.6, 5.3, 8.4, 4.6, 4.2, 4.7, 0.0]},
       {"id": "00-0020397", "name": "Chad Johnson", "pos": "WR", "team": "CIN", "adp": 46.0, "bye": 6, "wk": [33.9, 8.4, 7.4, 8.9, 5.0, 0.0, 26.8, 6.4, 2.5, 21.6, 11.8, 8.1, 14.6, 13.1, 5.6, 0.0, 0.0]},
       {"id": "00-0020438", "name": "T.J. Houshmandzadeh", "pos": "WR", "team": "BAL", "adp": 85.2, "bye": 8, "wk": [3.7, 0.0, 1.4, 13.9, 4.4, 4.4, 0.0, 0.0, 5.4, 3.4, 15.9, 5.6, 6.0, 4.3, 2.5, 13.2, 3.7]},
       {"id": "00-0020446", "name": "Chris Chambers", "pos": "WR", "team": "KC", "adp": null, "bye": 4, "wk": [2.4, 6.3, 1.6, 0.0, 4.3, 0.0, 0.0, 0.0, 1.6, 13.6, 1.4, 0.0, 0.0, 2.0, 7.2, 4.7, 4.2]},
@@ -896,7 +901,7 @@ a:hover, .link-internal:hover { color: white; }
       {"id": "00-0022921", "name": "Larry Fitzgerald", "pos": "WR", "team": "ARI", "adp": 19.0, "bye": 6, "wk": [13.3, 15.3, 10.6, 12.6, 16.3, 0.0, 6.0, 25.2, 17.7, 18.1, 21.0, 7.7, 10.1, 13.2, 21.5, 3.6, 29.5]},
       {"id": "00-0022922", "name": "Kellen Winslow", "pos": "TE", "team": "TB", "adp": 114.5, "bye": 4, "wk": [7.2, 12.3, 5.4, 0.0, 13.5, 11.3, 9.4, 1.5, 6.1, 18.5, 7.4, 14.4, 5.6, 13.2, 8.6, 28.8, 5.8]},
       {"id": "00-0022924", "name": "Ben Roethlisberger", "pos": "QB", "team": "PIT", "adp": 113.5, "bye": 5, "wk": [0.0, 0.0, 0.0, 0.0, 0.0, 20.8, 18.2, 5.7, 9.8, 26.7, 34.5, 11.6, 12.0, 12.6, 17.1, 19.0, 21.6]},
-      {"id": "00-0022929", "name": "Devery Henderson", "pos": "WR", "team": "NO", "adp": 151.2, "bye": 10, "wk": [11.8, 5.8, 4.3, 11.7, 10.1, 0.0, 4.0, 6.3, 0.0, 0.0, 2.8, 13.7, 1.0, 0.0, 8.3, 7.4, 0.0]},
+      {"id": "00-0022929", "name": "Devery Henderson", "pos": "WR", "team": "NO", "adp": null, "bye": 10, "wk": [11.8, 5.8, 4.3, 11.7, 10.1, 0.0, 4.0, 6.3, 0.0, 0.0, 2.8, 13.7, 1.0, 0.0, 8.3, 7.4, 0.0]},
       {"id": "00-0022942", "name": "Philip Rivers", "pos": "QB", "team": "SD", "adp": 47.9, "bye": 10, "wk": [20.4, 21.4, 24.4, 17.6, 22.6, 12.0, 14.3, 18.5, 25.1, 0.0, 23.9, 8.1, 13.7, 13.5, 22.9, 12.4, 10.6]},
       {"id": "00-0022943", "name": "Benjamin Watson", "pos": "TE", "team": "CLE", "adp": null, "bye": 8, "wk": [4.5, 10.2, 15.7, 12.0, 9.5, 20.8, 2.8, 0.0, 3.4, 12.4, 0.0, 8.0, 26.0, 1.8, 16.2, 5.2, 13.7]},
       {"id": "00-0022984", "name": "Ryan Grant", "pos": "RB", "team": "GB", "adp": 29.4, "bye": 10, "wk": [4.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
@@ -909,7 +914,7 @@ a:hover, .link-internal:hover { color: white; }
       {"id": "00-0023438", "name": "Braylon Edwards", "pos": "WR", "team": "NYJ", "adp": 97.9, "bye": 7, "wk": [2.3, 17.5, 16.7, 18.6, 12.0, 14.6, 0.0, 4.2, 14.8, 9.9, 18.6, 4.0, 5.9, 2.7, 18.0, 13.8, 12.2]},
       {"id": "00-0023439", "name": "Cedric Benson", "pos": "RB", "team": "CIN", "adp": 33.0, "bye": 6, "wk": [10.4, 7.8, 23.0, 6.0, 20.3, 0.0, 6.6, 11.1, 15.4, 8.1, 21.6, 5.1, 20.3, 7.5, 21.0, 3.2, 9.5]},
       {"id": "00-0023440", "name": "Cadillac Williams", "pos": "RB", "team": "TB", "adp": 83.7, "bye": 4, "wk": [11.8, 6.9, 9.6, 0.0, 3.3, 13.1, 18.6, 6.6, 3.2, 16.5, 12.8, 11.0, 3.4, 8.0, 8.4, 7.3, 0.7]},
-      {"id": "00-0023452", "name": "Mike Williams", "pos": "WR", "team": "SEA", "adp": null, "bye": 5, "wk": [10.4, 1.7, 5.5, 7.2, 0.0, 22.3, 25.7, 3.7, 4.5, 25.5, 16.9, 0.0, 0.0, 0.0, 14.6, 3.5, 10.6]},
+      {"id": "00-0023452", "name": "Mike Williams", "pos": "WR", "team": "SEA", "adp": 150.6, "bye": 5, "wk": [10.4, 1.7, 5.5, 7.2, 0.0, 22.3, 25.7, 3.7, 4.5, 25.5, 16.9, 0.0, 0.0, 0.0, 14.6, 3.5, 10.6]},
       {"id": "00-0023457", "name": "Mark Clayton", "pos": "WR", "team": "STL", "adp": null, "bye": 9, "wk": [21.9, 16.4, 13.5, 12.8, 1.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
       {"id": "00-0023459", "name": "Aaron Rodgers", "pos": "QB", "team": "GB", "adp": 7.8, "bye": 10, "wk": [12.4, 26.2, 22.6, 17.2, 16.7, 21.9, 17.2, 7.3, 27.7, 0.0, 30.1, 26.9, 27.8, 2.3, 0.0, 34.8, 13.3]},
       {"id": "00-0023460", "name": "Jason Campbell", "pos": "QB", "team": "OAK", "adp": null, "bye": 10, "wk": [11.7, 3.4, 0.0, 0.0, 11.1, 1.4, 17.7, 20.8, 11.2, 0.0, 0.8, 0.0, 18.4, 21.0, 13.6, 14.2, 13.5]},
@@ -944,7 +949,6 @@ a:hover, .link-internal:hover { color: white; }
       {"id": "00-0024276", "name": "Tony Scheffler", "pos": "TE", "team": "DET", "adp": null, "bye": 7, "wk": [10.3, 1.5, 19.0, 12.3, 8.1, 2.5, 0.0, 0.0, 4.2, 6.4, 2.0, 0.0, 2.9, 1.3, 4.8, 2.5, 9.0]},
       {"id": "00-0024294", "name": "Jerious Norwood", "pos": "RB", "team": "ATL", "adp": null, "bye": 8, "wk": [2.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
       {"id": "00-0024301", "name": "David Thomas", "pos": "TE", "team": "NO", "adp": null, "bye": 10, "wk": [2.3, 10.0, 5.4, 9.2, 0.0, 4.7, 12.3, 5.5, 8.5, 0.0, 4.6, 0.0, 0.0, 1.4, 0.0, 0.0, 0.0]},
-      {"id": "00-0024305", "name": "Maurice Stovall", "pos": "WR", "team": "TB", "adp": null, "bye": 4, "wk": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 3.2, 0.0, 0.0, 0.0, 0.0, 10.2, 6.5]},
       {"id": "00-0024313", "name": "Owen Daniels", "pos": "TE", "team": "HOU", "adp": 81.4, "bye": 7, "wk": [1.9, 4.4, 5.7, 1.8, 7.5, 12.9, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 14.1, 8.5, 21.3, 17.2]},
       {"id": "00-0024324", "name": "Jason Avant", "pos": "WR", "team": "PHI", "adp": null, "bye": 8, "wk": [8.1, 6.3, 0.0, 7.1, 3.3, 11.2, 12.0, 0.0, 6.1, 18.6, 7.9, 16.3, 1.4, 4.8, 6.5, 3.6, 3.1]},
       {"id": "00-0024332", "name": "Leon Washington", "pos": "RB", "team": "SEA", "adp": 136.8, "bye": 5, "wk": [1.2, 1.7, 12.0, 4.9, 0.0, 1.0, 0.0, 2.9, 0.0, 0.0, 1.9, 1.5, 0.5, 9.3, 0.6, 7.6, 5.8]},
@@ -965,7 +969,7 @@ a:hover, .link-internal:hover { color: white; }
       {"id": "00-0025423", "name": "Kevin Kolb", "pos": "QB", "team": "PHI", "adp": 67.3, "bye": 8, "wk": [1.1, 0.0, 0.0, 12.1, 13.8, 23.1, 9.0, 0.0, 0.0, -0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.4]},
       {"id": "00-0025425", "name": "Zach Miller", "pos": "TE", "team": "OAK", "adp": 105.8, "bye": 10, "wk": [8.3, 7.9, 16.4, 29.2, 18.2, 6.8, 15.5, 1.8, 0.0, 0.0, 2.9, 1.6, 1.5, 10.8, 7.9, 21.6, 8.1]},
       {"id": "00-0025431", "name": "Sidney Rice", "pos": "WR", "team": "MIN", "adp": 138.1, "bye": 4, "wk": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 8.6, 3.0, 27.5, 11.0, 4.3, 2.6, 0.0]},
-      {"id": "00-0025438", "name": "Steve Smith", "pos": "WR", "team": "NYG", "adp": null, "bye": 8, "wk": [9.3, 7.5, 19.3, 7.0, 20.9, 13.0, 25.1, 0.0, 14.6, 0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0]},
+      {"id": "00-0025438", "name": "Steve Smith", "pos": "WR", "team": "NYG", "adp": 32.1, "bye": 8, "wk": [9.3, 7.5, 19.3, 7.0, 20.9, 13.0, 25.1, 0.0, 14.6, 0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0]},
       {"id": "00-0025450", "name": "Brandon Jackson", "pos": "RB", "team": "GB", "adp": null, "bye": 10, "wk": [9.5, 10.9, 7.9, 4.4, 19.0, 11.2, 19.4, 9.2, 22.8, 0.0, 10.6, 6.6, 11.6, 5.8, 11.2, 5.9, 5.5]},
       {"id": "00-0025460", "name": "Jacoby Jones", "pos": "WR", "team": "HOU", "adp": 132.8, "bye": 7, "wk": [4.9, 17.3, 10.1, 2.2, 0.0, 8.5, 0.0, 2.6, 8.1, 1.5, 1.0, 3.3, 10.0, 18.2, 12.0, 16.2, 12.0]},
       {"id": "00-0025462", "name": "Laurent Robinson", "pos": "WR", "team": "STL", "adp": 145.8, "bye": 9, "wk": [10.8, 1.4, 0.0, 0.0, 2.1, 0.0, 2.9, 8.3, 0.0, 4.4, 10.5, 9.8, 4.4, 8.1, 2.8, 11.0, 2.5]},
@@ -994,7 +998,6 @@ a:hover, .link-internal:hover { color: white; }
       {"id": "00-0026164", "name": "Chris Johnson", "pos": "RB", "team": "TEN", "adp": 1.4, "bye": 9, "wk": [31.0, 8.3, 24.5, 7.4, 26.2, 21.1, 9.3, 19.3, 0.0, 19.4, 15.6, 2.7, 8.7, 31.9, 20.7, 5.8, 21.0]},
       {"id": "00-0026170", "name": "Dustin Keller", "pos": "TE", "team": "NYJ", "adp": 149.3, "bye": 7, "wk": [3.3, 24.5, 27.8, 18.8, 3.4, 10.5, 0.0, 6.5, 9.9, 5.5, 2.7, 8.9, 5.7, 6.4, 4.9, 14.9, 0.0]},
       {"id": "00-0026174", "name": "Devin Thomas", "pos": "WR", "team": "WAS", "adp": null, "bye": 9, "wk": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
-      {"id": "00-0026176", "name": "Jordy Nelson", "pos": "WR", "team": "GB", "adp": null, "bye": 10, "wk": [1.7, 4.6, 5.0, 0.0, 7.2, 10.4, 6.5, 10.5, 8.2, 0.0, 5.0, 17.1, 3.5, 4.6, 2.6, 20.4, 5.9]},
       {"id": "00-0026178", "name": "John Carlson", "pos": "TE", "team": "SEA", "adp": 140.2, "bye": 5, "wk": [6.6, 9.8, 17.1, 2.5, 0.0, 4.1, 1.3, 7.7, 2.9, 0.0, 4.4, 1.3, 0.0, 0.0, 4.1, 5.7, 1.3]},
       {"id": "00-0026182", "name": "Eddie Royal", "pos": "WR", "team": "DEN", "adp": 100.2, "bye": 9, "wk": [17.8, 17.5, 6.3, 25.3, 7.1, 8.0, 4.6, 7.4, 0.0, 10.9, 3.2, 21.4, 2.7, 7.4, 0.0, 4.2, 0.0]},
       {"id": "00-0026184", "name": "Matt Forte", "pos": "RB", "team": "CHI", "adp": 43.3, "bye": 8, "wk": [37.1, 17.6, 6.3, 5.3, 32.8, 14.1, 10.3, 0.0, 11.1, 8.8, 18.4, 15.9, 18.0, 8.1, 10.8, 26.9, 23.1]},
@@ -1002,7 +1005,7 @@ a:hover, .link-internal:hover { color: white; }
       {"id": "00-0026189", "name": "DeSean Jackson", "pos": "WR", "team": "PHI", "adp": 24.7, "bye": 8, "wk": [7.0, 24.0, 27.1, 5.1, 5.2, 20.8, 0.0, 0.0, 25.9, 18.3, 10.3, 4.9, 11.4, 31.6, 12.2, 5.2, 0.0]},
       {"id": "00-0026195", "name": "Ray Rice", "pos": "RB", "team": "BAL", "adp": 3.2, "bye": 8, "wk": [8.2, 15.7, 13.6, 3.9, 31.9, 20.6, 8.3, 0.0, 25.0, 13.2, 25.1, 19.9, 7.0, 20.0, 40.3, 10.2, 13.7]},
       {"id": "00-0026197", "name": "Chad Henne", "pos": "QB", "team": "MIA", "adp": 125.5, "bye": 5, "wk": [7.2, 8.6, 20.6, 14.1, 0.0, 16.1, 14.3, 6.0, 4.5, 11.9, 0.0, 17.9, 6.7, 2.9, 13.0, 12.5, 0.8]},
-      {"id": "00-0026204", "name": "Kevin Smith", "pos": "RB", "team": "DET", "adp": 151.1, "bye": 7, "wk": [0.0, 0.0, 0.0, 7.4, 4.3, 1.7, 0.0, 8.7, 4.7, 9.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
+      {"id": "00-0026204", "name": "Kevin Smith", "pos": "RB", "team": "DET", "adp": null, "bye": 7, "wk": [0.0, 0.0, 0.0, 7.4, 4.3, 1.7, 0.0, 8.7, 4.7, 9.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
       {"id": "00-0026210", "name": "Earl Bennett", "pos": "WR", "team": "CHI", "adp": null, "bye": 8, "wk": [0.0, 7.9, 5.1, 6.6, 1.4, 8.5, 11.6, 0.0, 15.7, 5.5, 2.3, 21.6, 17.4, 8.3, 6.7, 2.4, 0.0]},
       {"id": "00-0026213", "name": "Jamaal Charles", "pos": "RB", "team": "KC", "adp": 24.9, "bye": 4, "wk": [17.0, 8.6, 18.4, 0.0, 11.1, 15.7, 13.1, 27.8, 15.0, 23.1, 16.6, 23.6, 15.6, 6.9, 24.3, 27.7, 18.0]},
       {"id": "00-0026229", "name": "Steve Slaton", "pos": "RB", "team": "HOU", "adp": 108.2, "bye": 7, "wk": [2.9, 1.4, 2.7, 6.5, -0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
