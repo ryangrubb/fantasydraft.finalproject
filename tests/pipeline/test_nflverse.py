@@ -165,5 +165,17 @@ class DownloadTest(unittest.TestCase):
             self.assertEqual(p.read_text(), 'cached')
 
 
+class FirstGameTeamTest(unittest.TestCase):
+    def test_team_of_earliest_regular_season_row(self):
+        rows = [r for r in raw_rows(2024)
+                if r['season_type'] == 'REG' and r['position'] in nflverse.POSITIONS]
+        expected = {}
+        for r in sorted(rows, key=lambda r: int(r['week']), reverse=True):
+            expected[r['player_id']] = r['team']  # earliest week written last
+        got = nflverse.first_game_team(2024, path=STATS[2024])
+        self.assertEqual(got, expected)
+        self.assertTrue(got)
+
+
 if __name__ == '__main__':
     unittest.main()

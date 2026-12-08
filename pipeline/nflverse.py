@@ -93,6 +93,26 @@ def weekly_ppr(year, path=None, refresh=False):
     return players
 
 
+def first_game_team(year, path=None, refresh=False):
+    """{player_id: team} from each QB/RB/WR/TE's earliest regular-season stats row.
+
+    Fallback for players absent from the preseason roster (late signings).
+    Team codes are nflverse stats codes, not necessarily the schedule's.
+    """
+    first = {}
+    for row in _read(_stats_path(year, path, refresh)):
+        if row['season_type'] != 'REG' or row['position'] not in POSITIONS:
+            continue
+        week = int(row['week'])
+        if not 1 <= week <= WEEKS:
+            continue
+        team = row.get('team') or row.get('recent_team')
+        pid = row['player_id']
+        if team and (pid not in first or week < first[pid][0]):
+            first[pid] = (week, team)
+    return {pid: team for pid, (_, team) in first.items()}
+
+
 def _games(year, path, refresh):
     if path is None:
         path = download(SCHEDULE_URL, refresh=refresh)
