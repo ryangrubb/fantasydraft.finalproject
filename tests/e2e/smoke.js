@@ -117,6 +117,7 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
     assert.ok(rt.includes('BALL KNOWLEDGE SCORE'), 'score label');
     assert.ok(rt.includes('TEAM WEEKLY AVG'), 'average label');
     assert.equal(await results.locator('.bk-pick-row').count(), 10);
+    assert.match(await results.locator('.bk-pick-row .you').first().innerText(), /\([A-Z]{2,3}, [A-Z]{2,3}\)/, 'results show pos and team');
     const pts = await results.locator('.bk-pick-row .pts').allInnerTexts();
     const sum = pts.reduce((a, t) => a + Number(t.replace(/,/g, '')), 0);
     const shown = Number((await results.locator('.bk-stat-value').first().innerText()).replace(/,/g, ''));
@@ -164,6 +165,7 @@ const year = Number(process.env.BK_SMOKE_YEAR || 2099);
 
     // Play Again goes to DraftPosition for the same season.
     await page.evaluate(() => SugarCube.Engine.play('Results'));
+    await page.locator('#bk-results .bk-pick-row').first().waitFor();
     await page.locator('#passages').getByText('Play Again').click();
     await page.getByRole('heading', { name: new RegExp(`${year} draft`, 'i') }).waitFor();
 

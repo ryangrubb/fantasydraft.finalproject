@@ -40,6 +40,7 @@
   }
 
   function renderDraft(container, game, onDone) {
+    if (!container) return;
     stopTimer();
     if (BK.draft.isDone(game)) { onDone(); return; }
     var filter = 'ALL';
@@ -56,7 +57,7 @@
       rosterBySlot(game).forEach(function (p, i) {
         var li = el('li', p ? 'filled' : 'empty');
         li.appendChild(el('span', 'bk-slot', SLOTS[i]));
-        li.appendChild(el('span', 'bk-slot-player', p ? p.name + ' (' + p.pos + ')' : '—'));
+        li.appendChild(el('span', 'bk-slot-player', p ? p.name + ' (' + p.pos + ', ' + p.team + ')' : '—'));
         slots.appendChild(li);
       });
       head.appendChild(slots);
@@ -68,7 +69,7 @@
         var ul = el('ul');
         game.sinceLastTurn.forEach(function (s) {
           var p = game.season.byId[s.id];
-          ul.appendChild(el('li', null, s.pick + ' — ' + p.name + ' (' + p.pos + ')'));
+          ul.appendChild(el('li', null, s.pick + ' — ' + p.name + ' (' + p.pos + ', ' + p.team + ')'));
         });
         since.appendChild(ul);
       } else {
@@ -112,7 +113,8 @@
           var td = el('td');
           var btn = el('button', 'bk-draft-btn', 'Draft');
           btn.type = 'button';
-          btn.addEventListener('click', function () {
+          btn.addEventListener('click', function (e) {
+            if (BK.draft.isDone(game) || e.detail > 1) return;
             stopTimer();
             var seconds = (performance.now() - game.pickOpenedAt) / 1000;
             BK.draft.userPick(game, p.id, seconds);

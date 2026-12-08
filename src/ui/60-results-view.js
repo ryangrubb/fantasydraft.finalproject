@@ -40,7 +40,10 @@
     return d;
   }
 
+  function who(p) { return p.name + ' (' + p.pos + ', ' + p.team + ')'; }
+
   function renderResults(container, game, scores) {
+    if (!container) return;
     var res = resultFor(game, scores);
     var season = game.season;
     var byId = season.byId;
@@ -60,8 +63,8 @@
     res.graded.picks.forEach(function (g) {
       var tr = el('tr', 'bk-pick-row');
       tr.appendChild(el('td', 'rd', 'Rd ' + g.round));
-      tr.appendChild(el('td', 'you', 'You: ' + byId[g.pickedId].name + ' (' + signed(g.pickedValue) + ')'));
-      tr.appendChild(el('td', 'best', 'Best: ' + byId[g.bestId].name + ' (' + signed(g.bestValue) + ')' + (g.isBest ? ' ✓' : '')));
+      tr.appendChild(el('td', 'you', 'You: ' + who(byId[g.pickedId]) + ' (' + signed(g.pickedValue) + ')'));
+      tr.appendChild(el('td', 'best', 'Best: ' + who(byId[g.bestId]) + ' (' + signed(g.bestValue) + ')' + (g.isBest ? ' ✓' : '')));
       tr.appendChild(el('td', 'secs', Math.round(g.seconds) + 's'));
       tr.appendChild(el('td', 'pts', fmt(g.points)));
       list.appendChild(tr);
@@ -84,7 +87,7 @@
     game.rosters[game.userTeam].forEach(function (id) {
       var p = byId[id];
       var tr = el('tr');
-      tr.appendChild(el('td', 'who', p.name + ' (' + p.pos + ')'));
+      tr.appendChild(el('td', 'who', who(p)));
       for (var wk = 1; wk <= season.lastWeek; wk++) {
         var v = p.wk[wk - 1];
         var bye = v === 0 && wk === p.bye;
