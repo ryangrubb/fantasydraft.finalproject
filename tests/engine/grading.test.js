@@ -137,8 +137,9 @@ test('timing: 10 snapshots x 140 available over 17 weeks < 200ms', () => {
 });
 
 test('genuine ties survive float drift: same weekly scores in different order', () => {
-  const a = [12.3, 8.1, 15.7, 9.9, 20.4, 3.3, 11.1, 14.6, 7.7, 18.2, 6.4, 13.5, 10.8, 16.9, 5.2, 19.1, 2.7];
-  const b = a.slice().reverse();
+  // found by search: with raw float compare, picking 'a' was wrongly not best
+  const a = [4.1, 9.7, 21.9, 18.7, 18.3, 19.2, 22.5, 5.3, 18.5, 21.3, 24.2, 7.2, 13.2, 9.9, 17.4, 7.1, 22];
+  const b = [13.2, 18.7, 21.9, 22, 7.2, 5.3, 21.3, 18.5, 18.3, 9.7, 24.2, 4.1, 19.2, 17.4, 7.1, 22.5, 9.9];
   const s = mk([pl('a', 'WR', a), pl('b', 'WR', b), pl('c', 'RB', 1)]);
   for (const id of ['a', 'b']) {
     const g = gradePick(snap({ availableIds: ['a', 'b', 'c'], pickedId: id, seconds: 0 }), s);
